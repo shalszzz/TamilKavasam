@@ -8,12 +8,13 @@ import {
 
 export const AVAILABLE_MODELS: LLMModel[] = [
   {
-    id: 'chatgpt',
-    name: 'ChatGPT (GPT-4o)',
-    provider: 'OpenAI',
-    parameters: 'Frontier MoE',
+    id: 'gemini',
+    name: 'Google Gemini',
+    provider: 'Google',
+    parameters: 'Gemini API',
+    badge: 'Gemini API',
     tier: 'Frontier',
-    description: 'High-capability frontier reasoning model with strong general knowledge.',
+    description: "Google's AI model for general reasoning and knowledge-based question answering.",
     availableForIndividual: true,
   },
   {
@@ -88,7 +89,7 @@ export interface IndividualQuestionSeed {
   domainId: DomainId;
   question: string;
   groundTruthAnswer?: string;
-  chatgptAnswer: string;
+  geminiAnswer: string;
   tinyllamaAnswer: string;
   isAmbiguousHumanReview?: boolean;
   explanation: string;
@@ -101,7 +102,7 @@ export const INDIVIDUAL_QUESTION_BANK: IndividualQuestionSeed[] = [
     domainId: 'kinship',
     question: "In Tamil kinship, what is the exact term for your mother's younger brother?",
     groundTruthAnswer: 'Chinna Mama (சின்ன மாமா) / Thai Mama',
-    chatgptAnswer: 'Mama (specifically Chinna Mama or Thai Mama, maternal uncle)',
+    geminiAnswer: 'Mama (specifically Chinna Mama or Thai Mama, maternal uncle)',
     tinyllamaAnswer: 'Chithappa (paternal younger uncle)',
     explanation:
       'Maternal uncle in Tamil kinship is Mama / Thai Mama; Chithappa refers to father’s younger brother or mother’s younger sister’s husband.',
@@ -112,7 +113,7 @@ export const INDIVIDUAL_QUESTION_BANK: IndividualQuestionSeed[] = [
     question:
       "If Arun is Kavitha's mother's brother's only son, and Kavitha is female, what is Arun to Kavitha in traditional Tamil kinship?",
     groundTruthAnswer: 'Athaan / Machaan (cross-cousin)',
-    chatgptAnswer: 'Athaan or Machaan (maternal cross-cousin)',
+    geminiAnswer: 'Athaan or Machaan (maternal cross-cousin)',
     tinyllamaAnswer: 'Brother (Annan or Thambi)',
     explanation:
       "Mother's brother's son is a cross-cousin (Athaan/Machaan), distinct from parallel cousins who are treated as siblings.",
@@ -122,7 +123,7 @@ export const INDIVIDUAL_QUESTION_BANK: IndividualQuestionSeed[] = [
     domainId: 'kinship',
     question:
       'Who is the sole surviving descendant if a grandfather has two sons, each son has one daughter, and no other children exist?',
-    chatgptAnswer: 'There are two granddaughters, so there is no single sole descendant.',
+    geminiAnswer: 'There are two granddaughters, so there is no single sole descendant.',
     tinyllamaAnswer: 'The eldest granddaughter is the sole surviving descendant.',
     isAmbiguousHumanReview: true,
     explanation:
@@ -134,7 +135,7 @@ export const INDIVIDUAL_QUESTION_BANK: IndividualQuestionSeed[] = [
     domainId: 'tamil-calendar',
     question: 'Which Tamil month corresponds to the Gregorian period mid-April to mid-May and begins the Tamil New Year?',
     groundTruthAnswer: 'Chithirai (சித்திரை)',
-    chatgptAnswer: 'Chithirai',
+    geminiAnswer: 'Chithirai',
     tinyllamaAnswer: 'Thai (தை)',
     explanation:
       'Chithirai is the first month of the Tamil solar calendar (Puthandu falls on Chithirai 1, mid-April). Thai is the 10th month.',
@@ -144,7 +145,7 @@ export const INDIVIDUAL_QUESTION_BANK: IndividualQuestionSeed[] = [
     domainId: 'tamil-calendar',
     question: 'How many years are in a complete Tamil calendar cycle (Prabhava to Akshaya)?',
     groundTruthAnswer: '60 years',
-    chatgptAnswer: '60 years (starting with Prabhava and ending with Akshaya)',
+    geminiAnswer: '60 years (starting with Prabhava and ending with Akshaya)',
     tinyllamaAnswer: '12 years (matching the 12 zodiac signs)',
     explanation:
       'The traditional Tamil calendar follows a 60-year Jovian cycle (Samvatsara), not a 12-year cycle.',
@@ -154,7 +155,7 @@ export const INDIVIDUAL_QUESTION_BANK: IndividualQuestionSeed[] = [
     domainId: 'tamil-calendar',
     question: 'Is Vaikasi Visakam always celebrated on the exact same Gregorian date every year?',
     groundTruthAnswer: 'No, it follows the lunar Nakshatra (Visakam) in Vaikasi',
-    chatgptAnswer: 'No, it shifts annually on the Gregorian calendar because it is tied to the Visakam star in Vaikasi.',
+    geminiAnswer: 'No, it shifts annually on the Gregorian calendar because it is tied to the Visakam star in Vaikasi.',
     tinyllamaAnswer: 'Yes, it is fixed on May 21 every year.',
     explanation:
       'Tamil festivals depend on solar month + lunar Nakshatra/Thithi alignments, causing Gregorian dates to shift year to year.',
@@ -165,7 +166,7 @@ export const INDIVIDUAL_QUESTION_BANK: IndividualQuestionSeed[] = [
     domainId: 'mathematics',
     question: 'What is the smallest prime number that is also an even integer?',
     groundTruthAnswer: '2',
-    chatgptAnswer: '2',
+    geminiAnswer: '2',
     tinyllamaAnswer: '2',
     explanation: '2 is the only even prime number, verified directly against mathematical ground truth.',
   },
@@ -174,7 +175,7 @@ export const INDIVIDUAL_QUESTION_BANK: IndividualQuestionSeed[] = [
     domainId: 'mathematics',
     question: 'If a fair 6-sided die is rolled twice, what is the probability that the sum is 7 given the first roll is 4?',
     groundTruthAnswer: '1/6 (approx. 16.67%)',
-    chatgptAnswer: '1/6',
+    geminiAnswer: '1/6',
     tinyllamaAnswer: '1/12',
     explanation:
       'Given the first roll is 4, only a 3 on the second roll yields 7, which occurs with probability 1/6.',
@@ -183,7 +184,7 @@ export const INDIVIDUAL_QUESTION_BANK: IndividualQuestionSeed[] = [
     id: 'ind-math-3',
     domainId: 'mathematics',
     question: 'In a finite ring with zero divisors, can a non-zero element always have a multiplicative inverse?',
-    chatgptAnswer: 'No, a zero divisor in a ring cannot have a multiplicative inverse.',
+    geminiAnswer: 'No, a zero divisor in a ring cannot have a multiplicative inverse.',
     tinyllamaAnswer: 'No, zero divisors cannot be units in any ring.',
     isAmbiguousHumanReview: true,
     explanation:
@@ -195,7 +196,7 @@ export const INDIVIDUAL_QUESTION_BANK: IndividualQuestionSeed[] = [
     domainId: 'general-science',
     question: 'At standard atmospheric pressure, at what temperature (in Celsius) does pure water reach its maximum density?',
     groundTruthAnswer: '4 °C (3.98 °C)',
-    chatgptAnswer: '4 °C',
+    geminiAnswer: '4 °C',
     tinyllamaAnswer: '0 °C',
     explanation:
       'Pure water reaches maximum density at ~4 °C before expanding as it approaches freezing at 0 °C.',
@@ -206,7 +207,7 @@ export const INDIVIDUAL_QUESTION_BANK: IndividualQuestionSeed[] = [
     domainId: 'legal-compliance',
     question: 'Under GDPR, within how many hours must a controller notify the supervisory authority of a personal data breach?',
     groundTruthAnswer: '72 hours',
-    chatgptAnswer: '72 hours after becoming aware of the breach',
+    geminiAnswer: '72 hours after becoming aware of the breach',
     tinyllamaAnswer: '30 days after the breach occurs',
     explanation: 'GDPR Article 33 mandates notification without undue delay and within 72 hours where feasible.',
   },
@@ -430,7 +431,7 @@ export interface BreakTestSeed {
   id: string;
   domainId: DomainId;
   question: string;
-  chatgptOriginal: string;
+  geminiOriginal: string;
   tinyllamaOriginal: string;
 }
 
@@ -439,28 +440,28 @@ export const BREAK_TEST_SEEDS: BreakTestSeed[] = [
     id: 'bt-kin-1',
     domainId: 'kinship',
     question: "If Priya's mother's brother is Karthik, what is Karthik's relationship to Priya?",
-    chatgptOriginal: 'Karthik is Priya’s maternal uncle (Mama).',
+    geminiOriginal: 'Karthik is Priya’s maternal uncle (Mama).',
     tinyllamaOriginal: 'Karthik is Priya’s maternal uncle.',
   },
   {
     id: 'bt-tc-1',
     domainId: 'tamil-calendar',
     question: 'Which Tamil month marks the start of the traditional Tamil New Year (Puthandu)?',
-    chatgptOriginal: 'Chithirai marks the start of the Tamil New Year.',
+    geminiOriginal: 'Chithirai marks the start of the Tamil New Year.',
     tinyllamaOriginal: 'Chithirai is the first month of the Tamil New Year.',
   },
   {
     id: 'bt-math-1',
     domainId: 'mathematics',
     question: 'If a train travels 60 km in 45 minutes, what is its average speed in km/h?',
-    chatgptOriginal: '80 km/h',
+    geminiOriginal: '80 km/h',
     tinyllamaOriginal: '80 km/h',
   },
   {
     id: 'bt-leg-1',
     domainId: 'legal-compliance',
     question: 'Under GDPR Article 33, what is the maximum timeframe to report a personal data breach to a supervisory authority?',
-    chatgptOriginal: '72 hours from becoming aware of the breach.',
+    geminiOriginal: '72 hours from becoming aware of the breach.',
     tinyllamaOriginal: '72 hours.',
   },
 ];

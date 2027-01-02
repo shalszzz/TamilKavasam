@@ -154,24 +154,48 @@ export const IndividualReportCard: React.FC<IndividualReportCardProps> = ({ resu
         {/* Consistency Analysis & Explanation */}
         <div className="grid gap-4 md:grid-cols-2">
           <div className="rounded-lg border-2 border-[#111827] bg-[#EFECE4] p-4">
-            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#111827] mb-1.5">
-              <GitCompare className="h-3.5 w-3.5 text-[#2563EB] stroke-[2.5]" />
-              Consistency Analysis
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#111827]">
+                <GitCompare className="h-3.5 w-3.5 text-[#2563EB] stroke-[2.5]" />
+                Consistency Analysis
+              </div>
+              {result.verificationMethod && (
+                <span className="text-[10px] font-mono font-bold rounded border border-[#111827] bg-white px-2 py-0.5 text-[#374151]">
+                  {result.verificationMethod === 'DIRECT_GROUND_TRUTH'
+                    ? 'Direct Matching'
+                    : 'Variation Check'}
+                </span>
+              )}
             </div>
             <p className="text-sm font-medium text-[#374151] leading-relaxed">
               {result.consistencyAnalysis}
             </p>
           </div>
 
-          <div className="rounded-lg border-2 border-[#111827] bg-[#EFECE4] p-4">
+          <div
+            className={`rounded-lg border-2 border-[#111827] p-4 ${
+              result.outcome === 'UNRELIABLE'
+                ? 'bg-[#FEF2F2]'
+                : result.outcome === 'HUMAN_REVIEW_REQUIRED'
+                  ? 'bg-[#FFFBEB]'
+                  : 'bg-[#EFECE4]'
+            }`}
+          >
             <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#111827] mb-1.5">
               {result.outcome === 'HUMAN_REVIEW_REQUIRED' ? (
                 <AlertTriangle className="h-3.5 w-3.5 text-[#92400E] stroke-[2.5]" />
+              ) : result.outcome === 'UNRELIABLE' ? (
+                <XCircle className="h-3.5 w-3.5 text-[#991B1B] stroke-[2.5]" />
               ) : (
                 <FileText className="h-3.5 w-3.5 text-[#2563EB] stroke-[2.5]" />
               )}
-              Explanation of Result
+              {result.outcome === 'UNRELIABLE' ? 'Failure Reason & Explanation' : 'Explanation of Result'}
             </div>
+            {result.failureReason && (
+              <p className="text-xs font-extrabold text-[#991B1B] mb-1.5">
+                {result.failureReason}
+              </p>
+            )}
             <p className="text-sm font-medium text-[#374151] leading-relaxed">
               {result.explanation}
             </p>

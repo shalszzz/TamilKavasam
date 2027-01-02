@@ -35,7 +35,7 @@ export const BreakTestingView: React.FC<BreakTestingViewProps> = ({
   onRunComplete,
 }) => {
   const [selectedModel, setSelectedModel] = useState<LLMId>(
-    latestRun?.modelId ?? 'chatgpt'
+    latestRun?.modelId ?? 'gemini'
   );
   const [selectedDomain, setSelectedDomain] = useState<DomainId>(
     latestRun?.domainId ?? 'kinship'

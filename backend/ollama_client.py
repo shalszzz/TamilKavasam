@@ -1,5 +1,6 @@
 import re
 import time
+import unicodedata
 from typing import Any, Optional
 
 import httpx
@@ -27,7 +28,16 @@ class OllamaUpstreamError(OllamaError):
 
 
 def normalize_text(text: str) -> str:
-    return re.sub(r"\s+", " ", re.sub(r"[^\w\s/%-]", "", text.lower())).strip()
+    """Normalize English, Tanglish, and Tamil text without stripping combining marks."""
+    normalized = unicodedata.normalize("NFC", text).lower()
+    cleaned_chars = [
+        ch
+        for ch in normalized
+        if ch.isspace()
+        or ch in "/%-"
+        or unicodedata.category(ch)[0] in ("L", "M", "N")
+    ]
+    return re.sub(r"\s+", " ", "".join(cleaned_chars)).strip()
 
 
 class OllamaClient:

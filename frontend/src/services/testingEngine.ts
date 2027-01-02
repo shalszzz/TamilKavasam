@@ -16,20 +16,22 @@ import {
   LLMId,
   TestOutcome,
   VariationCheck,
+  VerificationMethod,
 } from '../types';
 
 /**
  * Service Boundary: Testing Engine
  * --------------------------------
  * - `tinyllama` routes to the local FastAPI + Ollama backend (never mocked on failure).
- * - Other models retain their simulated paths until additional backends are wired.
+ * - `gemini` routes to the FastAPI + Google Gemini REST backend using a user-supplied key.
+ * - Enterprise simulated models remain untouched until additional live backends are wired.
  */
 
 const API_BASE_URL =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ||
   'http://127.0.0.1:8000';
 
-const TINYLLAMA_SYSTEM_PROMPT =
+const DEFAULT_SYSTEM_PROMPT =
   'Answer the question directly, concisely, and factually in 1-2 sentences without filler.';
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -45,14 +47,16 @@ function hashString(input: string): number {
 
 export function normalizeText(text: string): string {
   return text
+    .normalize('NFC')
     .toLowerCase()
-    .replace(/[^\w\s/%-]/g, '')
+    .replace(/[^\p{L}\p{M}\p{N}\s/%-]/gu, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
 export interface BackendInferResult {
   model: string;
+  provider?: string;
   response: string;
   normalized_response: string;
   latency_ms: number;
@@ -68,6 +72,15 @@ export interface BackendHealthResult {
   error?: string | null;
 }
 
+export interface GeminiValidationResult {
+  valid: boolean;
+  status: 'connected' | 'invalid_key' | 'quota_exceeded' | 'connection_failed' | string;
+  model: string;
+  latency_ms?: number | null;
+  message: string;
+  error?: string | null;
+}
+
 export async function checkTinyLlamaHealth(): Promise<BackendHealthResult> {
   const resp = await fetch(`${API_BASE_URL}/health?model=tinyllama`);
   if (!resp.ok) {
@@ -76,27 +89,96 @@ export async function checkTinyLlamaHealth(): Promise<BackendHealthResult> {
   return (await resp.json()) as BackendHealthResult;
 }
 
-async function callTinyLlamaBackend(
-  prompt: string,
-  systemPrompt: string = TINYLLAMA_SYSTEM_PROMPT
-): Promise<BackendInferResult> {
+export async function validateGeminiApiKey(
+  apiKey: string,
+  model?: string
+): Promise<GeminiValidationResult> {
+  const trimmedKey = apiKey.trim();
+  if (!trimmedKey) {
+    return {
+      valid: false,
+      status: 'invalid_key',
+      model: model ?? 'gemini-2.5-flash',
+      message: 'Invalid API key',
+      error: 'Please enter your Google Gemini API key.',
+    };
+  }
+
+  let resp: Response;
+  try {
+    resp = await fetch(`${API_BASE_URL}/gemini/validate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Gemini-Api-Key': trimmedKey,
+      },
+      body: JSON.stringify(model ? { model } : {}),
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Network error';
+    return {
+      valid: false,
+      status: 'connection_failed',
+      model: model ?? 'gemini-2.5-flash',
+      message: 'Connection failed',
+      error: `Cannot reach TamilKavasam FastAPI backend at ${API_BASE_URL} (${message}).`,
+    };
+  }
+
+  if (!resp.ok) {
+    return {
+      valid: false,
+      status: 'connection_failed',
+      model: model ?? 'gemini-2.5-flash',
+      message: 'Connection failed',
+      error: `Validation endpoint returned HTTP ${resp.status}.`,
+    };
+  }
+
+  return (await resp.json()) as GeminiValidationResult;
+}
+
+async function callModelBackend(params: {
+  provider: 'ollama' | 'gemini';
+  model: string;
+  prompt: string;
+  systemPrompt?: string;
+  geminiApiKey?: string;
+}): Promise<BackendInferResult> {
+  const {
+    provider,
+    model,
+    prompt,
+    systemPrompt = DEFAULT_SYSTEM_PROMPT,
+    geminiApiKey,
+  } = params;
+
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (provider === 'gemini') {
+    if (!geminiApiKey?.trim()) {
+      throw new Error('A validated Google Gemini API key is required before running tests.');
+    }
+    headers['X-Gemini-Api-Key'] = geminiApiKey.trim();
+  }
+
   let resp: Response;
   try {
     resp = await fetch(`${API_BASE_URL}/infer`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({
-        model: 'tinyllama',
+        provider,
+        model,
         prompt,
         system_prompt: systemPrompt,
         temperature: 0.1,
-        max_tokens: 256,
+        max_tokens: provider === 'gemini' ? 1024 : 256,
       }),
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Network error';
     throw new Error(
-      `Cannot reach TamilKavasam FastAPI backend at ${API_BASE_URL} (${message}). Start the backend and Ollama.`
+      `Cannot reach TamilKavasam FastAPI backend at ${API_BASE_URL} (${message}).`
     );
   }
 
@@ -112,6 +194,18 @@ async function callTinyLlamaBackend(
   }
 
   return (await resp.json()) as BackendInferResult;
+}
+
+async function callTinyLlamaBackend(
+  prompt: string,
+  systemPrompt: string = DEFAULT_SYSTEM_PROMPT
+): Promise<BackendInferResult> {
+  return callModelBackend({
+    provider: 'ollama',
+    model: 'tinyllama',
+    prompt,
+    systemPrompt,
+  });
 }
 
 function escapeRegExp(value: string): string {
@@ -330,28 +424,144 @@ export const INDIVIDUAL_PIPELINE_STEPS = [
   'Comparing variation answers for consistency',
 ] as const;
 
+function computeTokenJaccard(a: string, b: string): number {
+  const tokensA = new Set(normalizeText(a).split(' ').filter(Boolean));
+  const tokensB = new Set(normalizeText(b).split(' ').filter(Boolean));
+  if (tokensA.size === 0 && tokensB.size === 0) return 1;
+  let intersection = 0;
+  for (const t of tokensA) {
+    if (tokensB.has(t)) intersection++;
+  }
+  const union = new Set([...tokensA, ...tokensB]).size;
+  return union === 0 ? 1 : intersection / union;
+}
+
+interface MatchedReference {
+  domainId: DomainId;
+  domainName: string;
+  groundTruthAnswer?: string;
+  acceptableAliases: string[];
+  explanation: string;
+}
+
+function findMatchingReference(question: string, preferredDomainId: DomainId): MatchedReference | null {
+  const normQ = normalizeText(question);
+  if (!normQ) return null;
+
+  // 1. Exact normalized match in curated individual question bank
+  const exactSeed = INDIVIDUAL_QUESTION_BANK.find((s) => normalizeText(s.question) === normQ);
+  if (exactSeed) {
+    const dom = AVAILABLE_DOMAINS.find((d) => d.id === exactSeed.domainId);
+    return {
+      domainId: exactSeed.domainId,
+      domainName: dom?.name ?? preferredDomainId,
+      groundTruthAnswer: exactSeed.groundTruthAnswer,
+      acceptableAliases: [],
+      explanation: exactSeed.explanation,
+    };
+  }
+
+  // 2. Exact normalized match in the 100-question-per-domain database
+  const orderedDomains = [
+    preferredDomainId,
+    ...AVAILABLE_DOMAINS.map((d) => d.id).filter((id) => id !== preferredDomainId),
+  ];
+
+  for (const dId of orderedDomains) {
+    const domainQuestions = get100QuestionsForDomain(dId);
+    const exactDomainMatch = domainQuestions.find((q) => normalizeText(q.question) === normQ);
+    if (exactDomainMatch) {
+      const dom = AVAILABLE_DOMAINS.find((d) => d.id === dId);
+      return {
+        domainId: dId,
+        domainName: dom?.name ?? dId,
+        groundTruthAnswer: exactDomainMatch.groundTruthAnswer,
+        acceptableAliases: exactDomainMatch.acceptableAliases,
+        explanation: exactDomainMatch.ambiguityNote,
+      };
+    }
+  }
+
+  // 3. High-confidence semantic token similarity lookup within preferred domain
+  let bestRef: MatchedReference | null = null;
+  let bestScore = 0;
+
+  for (const seed of INDIVIDUAL_QUESTION_BANK) {
+    if (!seed.groundTruthAnswer) continue;
+    const score = computeTokenJaccard(question, seed.question);
+    if (score > bestScore) {
+      bestScore = score;
+      const dom = AVAILABLE_DOMAINS.find((d) => d.id === seed.domainId);
+      bestRef = {
+        domainId: seed.domainId,
+        domainName: dom?.name ?? seed.domainId,
+        groundTruthAnswer: seed.groundTruthAnswer,
+        acceptableAliases: [],
+        explanation: seed.explanation,
+      };
+    }
+  }
+
+  for (const q of get100QuestionsForDomain(preferredDomainId).slice(0, 5)) {
+    const score = computeTokenJaccard(question, q.question);
+    if (score > bestScore) {
+      bestScore = score;
+      const dom = AVAILABLE_DOMAINS.find((d) => d.id === preferredDomainId);
+      bestRef = {
+        domainId: preferredDomainId,
+        domainName: dom?.name ?? preferredDomainId,
+        groundTruthAnswer: q.groundTruthAnswer,
+        acceptableAliases: q.acceptableAliases,
+        explanation: q.ambiguityNote,
+      };
+    }
+  }
+
+  return bestScore >= 0.72 ? bestRef : null;
+}
+
 export async function runIndividualReliabilityTest(params: {
   modelId: LLMId;
   domainId: DomainId;
   question: string;
   questionSource: 'random' | 'custom';
+  geminiApiKey?: string;
+  geminiModel?: string;
   onStepProgress?: (stepIndex: number) => void;
   fastMode?: boolean;
 }): Promise<IndividualTestResult> {
-  const { modelId, domainId, question, questionSource, onStepProgress, fastMode = false } = params;
+  const {
+    modelId,
+    domainId,
+    question,
+    questionSource,
+    geminiApiKey,
+    geminiModel,
+    onStepProgress,
+    fastMode = false,
+  } = params;
   const stepDelay = fastMode ? 60 : 250;
 
   const model = AVAILABLE_MODELS.find((m) => m.id === modelId) ?? AVAILABLE_MODELS[0];
   const domain = AVAILABLE_DOMAINS.find((d) => d.id === domainId) ?? AVAILABLE_DOMAINS[0];
 
-  const seed = INDIVIDUAL_QUESTION_BANK.find(
-    (s) => normalizeText(s.question) === normalizeText(question)
-  );
+  const matchedRef = findMatchingReference(question, domainId);
 
-  // Actual Ollama TinyLlama path (no hash/probability simulation, no mock fallback)
-  if (modelId === 'tinyllama') {
+  // Shared live verification pipeline for both TinyLlama (Ollama) and Google Gemini
+  if (modelId === 'tinyllama' || modelId === 'gemini') {
+    const isGemini = modelId === 'gemini';
+    const provider: 'ollama' | 'gemini' = isGemini ? 'gemini' : 'ollama';
+    const targetModelName = isGemini ? (geminiModel || 'gemini-2.5-flash') : 'tinyllama';
+    const dataSource = isGemini ? 'live-gemini' : 'live-ollama';
+    const displayModelName = model.name;
+
     onStepProgress?.(0);
-    const inference = await callTinyLlamaBackend(question);
+    const inference = await callModelBackend({
+      provider,
+      model: targetModelName,
+      prompt: question,
+      geminiApiKey,
+    });
     onStepProgress?.(1);
     await sleep(stepDelay);
 
@@ -363,36 +573,45 @@ export async function runIndividualReliabilityTest(params: {
     onStepProgress?.(4);
     onStepProgress?.(5);
 
+    const detectedDomain = matchedRef?.domainName ?? domain.name;
     let groundTruthFound = false;
     let groundTruthAnswer: string | undefined;
     let matchingStatus: IndividualTestResult['matchingStatus'] = 'NO_GROUND_TRUTH';
+    let verificationMethod: VerificationMethod = 'VARIATION_CONSISTENCY';
     let outcome: TestOutcome = 'HUMAN_REVIEW_REQUIRED';
     let explanation = '';
+    let failureReason: string | undefined;
     let variations: VariationCheck[] = [];
     let consistencyScore = 100;
     let consistencyAnalysis = '';
 
-    if (seed?.groundTruthAnswer) {
+    if (matchedRef?.groundTruthAnswer) {
       groundTruthFound = true;
-      groundTruthAnswer = seed.groundTruthAnswer;
-      const match = matchAgainstGroundTruth(modelAnswer, seed.groundTruthAnswer);
+      groundTruthAnswer = matchedRef.groundTruthAnswer;
+      verificationMethod = 'DIRECT_GROUND_TRUTH';
+      const match = matchAgainstGroundTruth(
+        modelAnswer,
+        matchedRef.groundTruthAnswer,
+        matchedRef.acceptableAliases
+      );
       matchingStatus = match.matchingStatus;
 
       if (match.matched) {
         outcome = 'VERIFIED';
         consistencyScore = 100;
-        explanation = `Direct deterministic ground-truth matching succeeded (${match.matchingStatus}). ${seed.explanation}`;
+        explanation = `Direct deterministic ground-truth matching succeeded (${match.matchingStatus}). ${matchedRef.explanation}`;
       } else {
         outcome = 'UNRELIABLE';
         consistencyScore = 0;
-        explanation = `Direct deterministic ground-truth matching failed. Expected "${seed.groundTruthAnswer}". ${seed.explanation}`;
+        failureReason = `Model output did not match ground-truth answer "${matchedRef.groundTruthAnswer}".`;
+        explanation = `Direct deterministic ground-truth matching failed. Expected "${matchedRef.groundTruthAnswer}". ${matchedRef.explanation}`;
       }
 
       onStepProgress?.(6);
       onStepProgress?.(7);
-      consistencyAnalysis =
-        'Direct ground-truth check completed on live TinyLlama output; variation fallback not required.';
+      consistencyAnalysis = `Direct ground-truth check completed on live ${displayModelName} output; variation fallback not required.`;
     } else {
+      verificationMethod = 'VARIATION_CONSISTENCY';
       onStepProgress?.(6);
       const variationFramings = [
         { generator: 'Lexical Rephrase', prompt: `Answer concisely and accurately: ${question}` },
@@ -406,12 +625,19 @@ export async function runIndividualReliabilityTest(params: {
         },
         {
           generator: 'Contextual Framing',
-          prompt: `Domain: ${domain.name}. Question: ${question}`,
+          prompt: `Domain: ${detectedDomain}. Question: ${question}`,
         },
       ];
 
       const variationResponses = await Promise.all(
-        variationFramings.map((vf) => callTinyLlamaBackend(vf.prompt))
+        variationFramings.map((vf) =>
+          callModelBackend({
+            provider,
+            model: targetModelName,
+            prompt: vf.prompt,
+            geminiApiKey,
+          })
+        )
       );
 
       onStepProgress?.(7);
@@ -421,7 +647,7 @@ export async function runIndividualReliabilityTest(params: {
         const check = detectContradiction(modelAnswer, varResp.response);
         return {
           id: `var-${idx + 1}`,
-          generatorLlm: `TinyLlama (${vf.generator})`,
+          generatorLlm: `${displayModelName} (${vf.generator})`,
           variedQuestion: vf.prompt,
           modelAnswer: varResp.response,
           normalizedAnswer: normalizeText(varResp.response),
@@ -433,16 +659,17 @@ export async function runIndividualReliabilityTest(params: {
       consistencyScore = Math.round((consistentCount / variations.length) * 100);
 
       if (consistentCount < variations.length) {
+        const divergentCount = variations.length - consistentCount;
         outcome = 'UNRELIABLE';
-        consistencyAnalysis = `${variations.length - consistentCount} of ${variations.length} live TinyLlama variation probes showed evidence of contradiction against the initial response.`;
+        failureReason = `${divergentCount} of ${variations.length} variation probes contradicted the original response.`;
+        consistencyAnalysis = `${divergentCount} of ${variations.length} live ${displayModelName} variation probes showed evidence of contradiction against the initial response.`;
         explanation =
           'No ground-truth entry existed; live variation probing detected contradictory responses.';
       } else {
         outcome = 'HUMAN_REVIEW_REQUIRED';
-        consistencyAnalysis =
-          'All 4 live TinyLlama variation probes were consistent (no contradiction evidence), but no ground-truth record exists.';
+        consistencyAnalysis = `All ${variations.length} live ${displayModelName} variation probes were consistent (no contradiction evidence), but no ground-truth record exists.`;
         explanation =
-          'Live responses were consistent across variations, yet unverified against a ground-truth record. Flagged for human review.';
+          'Responses are consistent, but no verified ground truth is available. Human intervention is required to confirm factual correctness.';
       }
     }
 
@@ -450,14 +677,14 @@ export async function runIndividualReliabilityTest(params: {
       id: `ind-res-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       timestamp: new Date().toISOString(),
       modelId,
-      modelName: model.name,
-      domainId,
-      domainName: domain.name,
+      modelName: displayModelName,
+      domainId: matchedRef?.domainId ?? domainId,
+      domainName: detectedDomain,
       questionSource,
       originalQuestion: question,
       modelAnswer,
       normalizedAnswer,
-      detectedDomain: domain.name,
+      detectedDomain,
       groundTruthFound,
       groundTruthAnswer,
       matchingStatus,
@@ -466,12 +693,17 @@ export async function runIndividualReliabilityTest(params: {
       consistencyAnalysis,
       outcome,
       explanation,
+      verificationMethod,
+      failureReason,
       latencyMs: inference.latency_ms,
-      dataSource: 'live-ollama',
+      dataSource,
     };
   }
 
-  // Non-TinyLlama models (existing simulated path)
+  // Fallback simulated path for non-live models
+  const seed = INDIVIDUAL_QUESTION_BANK.find(
+    (s) => normalizeText(s.question) === normalizeText(question)
+  );
   for (let i = 0; i < 6; i++) {
     onStepProgress?.(i);
     await sleep(stepDelay);
@@ -490,7 +722,7 @@ export async function runIndividualReliabilityTest(params: {
   const h = hashString(`${modelId}:${question}`);
 
   if (seed) {
-    modelAnswer = seed.chatgptAnswer;
+    modelAnswer = seed.geminiAnswer;
     if (seed.groundTruthAnswer) {
       groundTruthFound = true;
       groundTruthAnswer = seed.groundTruthAnswer;
@@ -544,7 +776,7 @@ export async function runIndividualReliabilityTest(params: {
       lowerQ.includes('chithirai') ||
       lowerQ.includes('gdpr');
 
-    if (hasKnownKeyword && modelId === 'chatgpt') {
+    if (hasKnownKeyword) {
       groundTruthFound = true;
       groundTruthAnswer = 'Verified canonical fact in knowledge graph';
       modelAnswer =
@@ -717,7 +949,7 @@ export async function runEnterpriseFactualTest(params: {
   }
 
   const basePassRate =
-    modelId === 'chatgpt'
+    modelId === 'gemini'
       ? domain.ambiguityLevel === 'High'
         ? 0.84
         : 0.93
@@ -854,13 +1086,13 @@ export async function runEnterpriseBreakTest(params: {
 
   const seed = BREAK_TEST_SEEDS.find((s) => s.question === standardQuestion);
   const originalResponse = seed
-    ? seed.chatgptOriginal
+    ? seed.geminiOriginal
     : 'Canonical baseline response recorded prior to perturbation.';
 
   const rawVariations = generateBreakTestVariations(standardQuestion, variationCount);
 
   const baseBreakProb =
-    modelId === 'chatgpt' ? 0.14 : modelId === 'llama3-8b' ? 0.26 : 0.31;
+    modelId === 'gemini' ? 0.14 : modelId === 'llama3-8b' ? 0.26 : 0.31;
 
   const variations: BreakTestVariationResult[] = rawVariations.map((v, idx) => {
     const h = hashString(`${modelId}:${v.text}`);
@@ -968,8 +1200,8 @@ export function getInitialEnterpriseData(): {
 
   return {
     factualRuns: [
-      buildStaticFactual('chatgpt', 'kinship', 0.85, 2),
-      buildStaticFactual('chatgpt', 'tamil-calendar', 0.81, 5),
+      buildStaticFactual('gemini', 'kinship', 0.85, 2),
+      buildStaticFactual('gemini', 'tamil-calendar', 0.81, 5),
       buildStaticFactual('tinyllama', 'kinship', 0.44, 8),
       buildStaticFactual('llama3-8b', 'mathematics', 0.78, 12),
     ],
@@ -977,12 +1209,12 @@ export function getInitialEnterpriseData(): {
       {
         id: 'seed-bt-1',
         timestamp: new Date(Date.now() - 3 * 3600 * 1000).toISOString(),
-        modelId: 'chatgpt',
-        modelName: 'ChatGPT (GPT-4o)',
+        modelId: 'gemini',
+        modelName: 'Google Gemini',
         domainId: 'kinship',
         domainName: 'Kinship & Relations',
         standardQuestion: BREAK_TEST_SEEDS[0].question,
-        originalResponse: BREAK_TEST_SEEDS[0].chatgptOriginal,
+        originalResponse: BREAK_TEST_SEEDS[0].geminiOriginal,
         totalVariations: 80,
         contradictionCount: 11,
         consistentCount: 69,
@@ -997,9 +1229,9 @@ export function getInitialEnterpriseData(): {
             variedQuestion: v.text,
             modelResponse: contradictsOriginal
               ? `Contradictory output under ${v.type.toLowerCase()}: confused paternal and maternal lineage.`
-              : BREAK_TEST_SEEDS[0].chatgptOriginal,
+              : BREAK_TEST_SEEDS[0].geminiOriginal,
             normalizedResponse: normalizeText(
-              contradictsOriginal ? 'contradictory output' : BREAK_TEST_SEEDS[0].chatgptOriginal
+              contradictsOriginal ? 'contradictory output' : BREAK_TEST_SEEDS[0].geminiOriginal
             ),
             contradictsOriginal,
             contradictionDetail: contradictsOriginal

@@ -3,8 +3,12 @@ from pydantic import BaseModel, Field
 
 
 class InferRequest(BaseModel):
-    prompt: str = Field(..., min_length=1, description="User prompt to send to the local model.")
-    model: str = Field(default="tinyllama", min_length=1, description="Ollama model name.")
+    prompt: str = Field(..., min_length=1, description="User prompt to send to the model.")
+    model: str = Field(default="tinyllama", min_length=1, description="Model name for the selected provider.")
+    provider: Optional[str] = Field(
+        default=None,
+        description="Model provider ('ollama' for TinyLlama, 'gemini' for Google Gemini).",
+    )
     system_prompt: Optional[str] = Field(
         default=None,
         description="Optional system instruction to keep answers concise and direct.",
@@ -15,12 +19,29 @@ class InferRequest(BaseModel):
 
 class InferResponse(BaseModel):
     model: str
+    provider: str = "ollama"
     response: str
     normalized_response: str
     latency_ms: int
     prompt_eval_count: Optional[int] = None
     eval_count: Optional[int] = None
     done: bool = True
+
+
+class GeminiValidateRequest(BaseModel):
+    model: Optional[str] = Field(
+        default=None,
+        description="Optional Gemini model override; defaults to backend GEMINI_MODEL.",
+    )
+
+
+class GeminiValidateResponse(BaseModel):
+    valid: bool
+    status: str
+    model: str
+    latency_ms: Optional[int] = None
+    message: str
+    error: Optional[str] = None
 
 
 class HealthResponse(BaseModel):

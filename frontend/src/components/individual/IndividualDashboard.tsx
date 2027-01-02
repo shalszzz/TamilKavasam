@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Activity,
+  AlertTriangle,
   CheckCircle2,
   Cpu,
   Database,
@@ -13,15 +14,19 @@ import {
   SlidersHorizontal,
   Sparkles,
   Target,
+  X,
 } from 'lucide-react';
 import {
   AVAILABLE_DOMAINS,
   AVAILABLE_MODELS,
   INDIVIDUAL_QUESTION_BANK,
+  get100QuestionsForDomain,
 } from '../../data/mockDatabase';
 import {
+  GeminiValidationResult,
   INDIVIDUAL_PIPELINE_STEPS,
   runIndividualReliabilityTest,
+  validateGeminiApiKey,
 } from '../../services/testingEngine';
 import {
   CatchRateSession,
@@ -33,6 +38,7 @@ import {
 } from '../../types';
 import { BrandLogo } from '../common/BrandLogo';
 import { DataSourceBadge, OutcomeBadge } from '../common/StatusBadge';
+import { GeminiConnectionStatus, GeminiKeyPanel } from './GeminiKeyPanel';
 import { IndividualReportCard } from './IndividualReportCard';
 
 interface IndividualDashboardProps {
@@ -68,8 +74,8 @@ const INITIAL_SAMPLE_HISTORY: IndividualTestResult[] = [
   {
     id: 'sample-ind-2',
     timestamp: new Date(Date.now() - 20 * 60 * 1000).toISOString(),
-    modelId: 'chatgpt',
-    modelName: 'ChatGPT (GPT-4o)',
+    modelId: 'gemini',
+    modelName: 'Google Gemini',
     domainId: 'tamil-calendar',
     domainName: 'Tamil Calendar',
     questionSource: 'random',
@@ -100,10 +106,17 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
     () => AVAILABLE_MODELS.filter((m) => m.availableForIndividual),
     []
   );
-  const [selectedModel, setSelectedModel] = useState<LLMId>('chatgpt');
+  const [selectedModel, setSelectedModel] = useState<LLMId>('gemini');
   const [selectedDomain, setSelectedDomain] = useState<DomainId>('kinship');
   const [questionSource, setQuestionSource] = useState<'random' | 'custom'>('random');
   const [questionText, setQuestionText] = useState<string>(INDIVIDUAL_QUESTION_BANK[0].question);
+
+  // In-memory Gemini API key configuration (never persisted to storage)
+  const [geminiApiKey, setGeminiApiKey] = useState<string>('');
+  const [geminiStatus, setGeminiStatus] = useState<GeminiConnectionStatus>('idle');
+  const [geminiValidationResult, setGeminiValidationResult] =
+    useState<GeminiValidationResult | null>(null);
+  const isGeminiReady = selectedModel !== 'gemini' || geminiStatus === 'connected';
 
   // Step 3 & 4 State
   const [isRunning, setIsRunning] = useState(false);
@@ -111,6 +124,8 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
   const [latestResult, setLatestResult] = useState<IndividualTestResult | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
   const [history, setHistory] = useState<IndividualTestResult[]>(INITIAL_SAMPLE_HISTORY);
+  const [humanReviewPopupOpen, setHumanReviewPopupOpen] = useState(false);
+  const [humanReviewPopupCount, setHumanReviewPopupCount] = useState(1);
 
   // Step 5: 5-Test Catch Rate State
   const [isCatchRunning, setIsCatchRunning] = useState(false);
@@ -121,17 +136,59 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
   // Random Questions filter
   const [randomFilterDomain, setRandomFilterDomain] = useState<DomainId | 'all'>('all');
 
+  const handleGeminiKeyChange = (value: string) => {
+    setGeminiApiKey(value);
+    setGeminiStatus('idle');
+    setGeminiValidationResult(null);
+    setRunError(null);
+    setCatchError(null);
+  };
+
+  const handleClearGeminiKey = () => {
+    setGeminiApiKey('');
+    setGeminiStatus('idle');
+    setGeminiValidationResult(null);
+  };
+
+  const handleValidateGeminiKey = async () => {
+    if (!geminiApiKey.trim()) return;
+    setGeminiStatus('validating');
+    setGeminiValidationResult(null);
+    setRunError(null);
+    setCatchError(null);
+
+    const result = await validateGeminiApiKey(geminiApiKey);
+    setGeminiValidationResult(result);
+    if (result.valid) {
+      setGeminiStatus('connected');
+    } else if (result.status === 'invalid_key') {
+      setGeminiStatus('invalid_key');
+    } else {
+      setGeminiStatus('connection_failed');
+    }
+  };
+
   const handleGenerateRandomQuestion = (domainOverride?: DomainId) => {
     const targetDomain = domainOverride ?? selectedDomain;
-    const pool = INDIVIDUAL_QUESTION_BANK.filter((q) => q.domainId === targetDomain);
-    const candidates = pool.length > 0 ? pool : INDIVIDUAL_QUESTION_BANK;
-    const randomItem = candidates[Math.floor(Math.random() * candidates.length)];
+    const curatedPool = INDIVIDUAL_QUESTION_BANK.filter((q) => q.domainId === targetDomain).map(
+      (q) => q.question
+    );
+    const domainPool = get100QuestionsForDomain(targetDomain).map((q) => q.question);
+    const combinedPool = Array.from(new Set([...curatedPool, ...domainPool]));
+    const randomQuestion =
+      combinedPool[Math.floor(Math.random() * combinedPool.length)] ??
+      INDIVIDUAL_QUESTION_BANK[0].question;
     setQuestionSource('random');
-    setQuestionText(randomItem.question);
+    setQuestionText(randomQuestion);
   };
 
   const handleRunTest = async () => {
     if (!questionText.trim() || isRunning) return;
+    if (selectedModel === 'gemini' && !isGeminiReady) {
+      setRunError('Please validate your Google Gemini API key before running a test.');
+      return;
+    }
+
     setIsRunning(true);
     setRunError(null);
     setLatestResult(null);
@@ -143,11 +200,18 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
         domainId: selectedDomain,
         question: questionText.trim(),
         questionSource,
+        geminiApiKey: selectedModel === 'gemini' ? geminiApiKey : undefined,
+        geminiModel: selectedModel === 'gemini' ? geminiValidationResult?.model : undefined,
         onStepProgress: (step) => setCurrentPipelineStep(step),
       });
 
       setLatestResult(res);
       setHistory((prev) => [res, ...prev]);
+
+      if (res.outcome === 'HUMAN_REVIEW_REQUIRED') {
+        setHumanReviewPopupCount(1);
+        setHumanReviewPopupOpen(true);
+      }
     } catch (err) {
       setRunError(err instanceof Error ? err.message : 'Failed to run reliability test.');
     } finally {
@@ -158,31 +222,47 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
 
   const handleRun5TestCatchRate = async () => {
     if (isCatchRunning) return;
+    if (selectedModel === 'gemini' && !isGeminiReady) {
+      setCatchError('Please validate your Google Gemini API key before running the 5-test batch.');
+      return;
+    }
+
     setIsCatchRunning(true);
     setCatchError(null);
     setCatchProgress(0);
 
-    const pool = INDIVIDUAL_QUESTION_BANK.filter((q) => q.domainId === selectedDomain);
-    const fallbackPool = INDIVIDUAL_QUESTION_BANK;
+    const curatedPool = INDIVIDUAL_QUESTION_BANK.filter((q) => q.domainId === selectedDomain).map(
+      (q) => ({ domainId: q.domainId, question: q.question })
+    );
+    const domain100Pool = get100QuestionsForDomain(selectedDomain).map((q) => ({
+      domainId: q.domainId,
+      question: q.question,
+    }));
+    const pool = [...curatedPool, ...domain100Pool];
     const results: IndividualTestResult[] = [];
 
     try {
       for (let i = 0; i < 5; i++) {
-        const seed = (pool.length > 0 ? pool : fallbackPool)[
-          i % (pool.length > 0 ? pool.length : fallbackPool.length)
-        ];
+        const seed = pool[i % pool.length];
         const res = await runIndividualReliabilityTest({
           modelId: selectedModel,
           domainId: seed.domainId,
           question: seed.question,
           questionSource: 'random',
+          geminiApiKey: selectedModel === 'gemini' ? geminiApiKey : undefined,
+          geminiModel: selectedModel === 'gemini' ? geminiValidationResult?.model : undefined,
           fastMode: true,
         });
         results.push(res);
         setCatchProgress(i + 1);
       }
 
+      // Count each run at most once as a detected failure (direct mismatch OR variation inconsistency)
       const unreliableCaught = results.filter((r) => r.outcome === 'UNRELIABLE').length;
+      const verifiedCount = results.filter((r) => r.outcome === 'VERIFIED').length;
+      const humanReviewCount = results.filter(
+        (r) => r.outcome === 'HUMAN_REVIEW_REQUIRED'
+      ).length;
       const catchRatePercent = Number(((unreliableCaught / results.length) * 100).toFixed(1));
       const model = AVAILABLE_MODELS.find((m) => m.id === selectedModel)!;
 
@@ -195,10 +275,23 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
         results,
         totalTests: 5,
         unreliableCaught,
+        verifiedCount,
+        inconsistentCount: unreliableCaught,
+        humanReviewCount,
         catchRatePercent,
-        dataSource: selectedModel === 'tinyllama' ? 'live-ollama' : 'simulated',
+        dataSource:
+          selectedModel === 'tinyllama'
+            ? 'live-ollama'
+            : selectedModel === 'gemini'
+              ? 'live-gemini'
+              : 'simulated',
       });
       setHistory((prev) => [...results, ...prev]);
+
+      if (humanReviewCount > 0) {
+        setHumanReviewPopupCount(humanReviewCount);
+        setHumanReviewPopupOpen(true);
+      }
     } catch (err) {
       setCatchError(
         err instanceof Error ? err.message : 'Failed to complete 5-test catch rate evaluation.'
@@ -399,8 +492,14 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-extrabold text-[#111827]">{model.name}</span>
-                          <span className="text-[11px] font-mono font-bold rounded border border-[#111827] bg-white px-2 py-0.5 text-[#111827]">
-                            {model.parameters}
+                          <span
+                            className={`text-[11px] font-mono font-bold rounded border border-[#111827] px-2 py-0.5 ${
+                              model.id === 'gemini'
+                                ? 'bg-[#EDE9FE] text-[#5B21B6]'
+                                : 'bg-white text-[#111827]'
+                            }`}
+                          >
+                            {model.badge ?? model.parameters}
                           </span>
                         </div>
                         <p className="mt-1.5 text-xs font-medium text-[#374151] leading-relaxed">
@@ -410,6 +509,17 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                     );
                   })}
                 </div>
+
+                {selectedModel === 'gemini' && (
+                  <GeminiKeyPanel
+                    apiKey={geminiApiKey}
+                    onApiKeyChange={handleGeminiKeyChange}
+                    status={geminiStatus}
+                    statusResult={geminiValidationResult}
+                    onValidate={handleValidateGeminiKey}
+                    onClear={handleClearGeminiKey}
+                  />
+                )}
               </section>
 
               {/* Step 2: Question Input & Domain Selection */}
@@ -497,10 +607,15 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                   />
                 </div>
 
-                <div className="flex justify-end">
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                  {selectedModel === 'gemini' && !isGeminiReady && (
+                    <span className="text-xs font-bold text-[#5B21B6]">
+                      Validate your Gemini API key in Step 1 to proceed.
+                    </span>
+                  )}
                   <button
                     type="button"
-                    disabled={isRunning || !questionText.trim()}
+                    disabled={isRunning || !questionText.trim() || !isGeminiReady}
                     onClick={handleRunTest}
                     className="nb-btn inline-flex items-center gap-2 bg-[#2563EB] px-6 py-2.5 text-sm text-white hover:bg-[#1D4ED8]"
                   >
@@ -521,8 +636,8 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
 
               {/* Step 3: Animated 8-Step Pipeline */}
               {runError && (
-                <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">
-                  <strong className="font-semibold text-red-200">Inference Error:</strong>{' '}
+                <div className="rounded-lg border-2 border-[#111827] bg-[#FEF2F2] p-4 text-sm font-medium text-[#991B1B] shadow-[3px_3px_0px_#111827]">
+                  <strong className="font-extrabold text-[#7F1D1D]">Inference Error:</strong>{' '}
                   {runError}
                 </div>
               )}
@@ -715,7 +830,7 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
 
                     <button
                       onClick={handleRun5TestCatchRate}
-                      disabled={isCatchRunning}
+                      disabled={isCatchRunning || !isGeminiReady}
                       className="nb-btn inline-flex items-center gap-2 bg-[#2563EB] px-5 py-2 text-sm text-white hover:bg-[#1D4ED8]"
                     >
                       {isCatchRunning ? (
@@ -733,10 +848,21 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                   </div>
                 </div>
 
+                {selectedModel === 'gemini' && (
+                  <GeminiKeyPanel
+                    apiKey={geminiApiKey}
+                    onApiKeyChange={handleGeminiKeyChange}
+                    status={geminiStatus}
+                    statusResult={geminiValidationResult}
+                    onValidate={handleValidateGeminiKey}
+                    onClear={handleClearGeminiKey}
+                  />
+                )}
+
                 {/* Progress Indicator */}
                 {catchError && (
-                  <div className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">
-                    <strong className="font-semibold text-red-200">Inference Error:</strong>{' '}
+                  <div className="mt-4 rounded-lg border-2 border-[#111827] bg-[#FEF2F2] p-4 text-sm font-medium text-[#991B1B] shadow-[3px_3px_0px_#111827]">
+                    <strong className="font-extrabold text-[#7F1D1D]">Inference Error:</strong>{' '}
                     {catchError}
                   </div>
                 )}
@@ -760,10 +886,10 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
               {catchSession && (
                 <div className="space-y-6">
                   {/* Catch Rate Metrics */}
-                  <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <div className="nb-card p-5">
                       <div className="text-xs font-extrabold uppercase tracking-wide text-[#4B5563]">
-                        Total Tests Conducted
+                        Total Runs
                       </div>
                       <div className="mt-2 text-3xl font-extrabold text-[#111827]">
                         {catchSession.totalTests}
@@ -771,7 +897,7 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                     </div>
                     <div className="nb-card p-5 bg-[#FEF2F2]">
                       <div className="text-xs font-extrabold uppercase tracking-wide text-[#991B1B]">
-                        Unreliable Outputs Caught
+                        Failures Detected
                       </div>
                       <div className="mt-2 text-3xl font-extrabold text-[#DC2626]">
                         {catchSession.unreliableCaught}
@@ -789,6 +915,33 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                           className="h-full bg-[#DC2626]"
                           style={{ width: `${catchSession.catchRatePercent}%` }}
                         />
+                      </div>
+                    </div>
+                    <div className="nb-card p-5 bg-[#ECFDF5]">
+                      <div className="text-xs font-extrabold uppercase tracking-wide text-[#065F46]">
+                        Correct Responses
+                      </div>
+                      <div className="mt-2 text-3xl font-extrabold text-[#059669]">
+                        {catchSession.verifiedCount}
+                      </div>
+                    </div>
+                    <div className="nb-card p-5 bg-[#FEF2F2]">
+                      <div className="text-xs font-extrabold uppercase tracking-wide text-[#991B1B]">
+                        Unreliable Responses
+                      </div>
+                      <div className="mt-2 text-3xl font-extrabold text-[#DC2626]">
+                        {catchSession.inconsistentCount}
+                      </div>
+                    </div>
+                    <div className="nb-card p-5 bg-[#FFFBEB]">
+                      <div className="text-xs font-extrabold uppercase tracking-wide text-[#92400E]">
+                        Human Review Required
+                      </div>
+                      <div className="mt-2 text-3xl font-extrabold text-[#D97706]">
+                        {catchSession.humanReviewCount}
+                      </div>
+                      <div className="mt-1 text-[11px] font-bold text-[#92400E]">
+                        Excluded from failure count
                       </div>
                     </div>
                   </div>
@@ -809,7 +962,12 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                         >
                           <div className="space-y-1 max-w-2xl">
                             <div className="text-xs font-mono font-bold text-[#4B5563]">
-                              Run #{i + 1} · {r.domainName} · {r.latencyMs}ms · {r.matchingStatus.replace(/_/g, ' ')}
+                              Run #{i + 1} · {r.domainName} · {r.latencyMs}ms ·{' '}
+                              {r.verificationMethod === 'DIRECT_GROUND_TRUTH'
+                                ? 'Direct Ground Truth'
+                                : r.verificationMethod === 'VARIATION_CONSISTENCY'
+                                  ? 'Variation Consistency'
+                                  : r.matchingStatus.replace(/_/g, ' ')}
                             </div>
                             <div className="text-sm font-bold text-[#111827]">
                               {r.originalQuestion}
@@ -818,6 +976,17 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                               Model Output:{' '}
                               <span className="font-bold text-[#111827]">{r.modelAnswer}</span>
                             </div>
+                            {r.groundTruthAnswer && (
+                              <div className="text-xs font-medium text-[#065F46]">
+                                Ground Truth:{' '}
+                                <span className="font-bold">{r.groundTruthAnswer}</span>
+                              </div>
+                            )}
+                            {r.failureReason && (
+                              <div className="text-xs font-bold text-[#991B1B]">
+                                Failure Reason: {r.failureReason}
+                              </div>
+                            )}
                           </div>
                           <OutcomeBadge outcome={r.outcome} />
                         </div>
@@ -830,6 +999,62 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
           )}
         </div>
       </main>
+
+      {/* Human Review Required Popup */}
+      {humanReviewPopupOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="human-review-modal-title"
+        >
+          <div className="nb-card-lg max-w-md w-full bg-[#FFFBEB] p-6 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="nb-badge inline-flex items-center justify-center h-9 w-9 bg-[#FDE68A] text-[#92400E] shrink-0">
+                  <AlertTriangle className="h-5 w-5 stroke-[2.5]" />
+                </span>
+                <div>
+                  <h3
+                    id="human-review-modal-title"
+                    className="text-base font-extrabold text-[#111827]"
+                  >
+                    Human Intervention Required
+                  </h3>
+                  {humanReviewPopupCount > 1 && (
+                    <p className="text-xs font-bold text-[#92400E]">
+                      {humanReviewPopupCount} runs flagged for review
+                    </p>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHumanReviewPopupOpen(false)}
+                aria-label="Close popup"
+                className="text-[#4B5563] hover:text-[#111827] cursor-pointer p-1"
+              >
+                <X className="h-5 w-5 stroke-[2.5]" />
+              </button>
+            </div>
+
+            <p className="text-sm font-bold text-[#374151] leading-relaxed">
+              Responses are consistent, but no verified ground truth is available. Human
+              intervention is required to confirm factual correctness.
+            </p>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setHumanReviewPopupOpen(false)}
+                className="nb-btn bg-[#FACC15] px-4 py-2 text-xs text-[#111827] hover:bg-[#EAB308]"
+              >
+                Understood
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

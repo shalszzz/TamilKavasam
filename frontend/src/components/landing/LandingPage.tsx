@@ -65,7 +65,7 @@ const FEATURE_TABS: FeatureTab[] = [
     label: 'Catch Rate',
     heading: 'Verify single queries in 8 stages',
     paragraph:
-      'Test ChatGPT (GPT-4o) or TinyLlama-1.1B on custom or database-seeded questions with cross-LLM variation probing and 5-run Catch Rate evaluation.',
+      'Test Google Gemini or TinyLlama-1.1B on custom or database-seeded questions with cross-LLM variation probing and 5-run Catch Rate evaluation.',
     items: [
       { title: '8-Stage Pipeline', desc: 'Step-by-step live execution & latency tracking' },
       { title: 'Cross-LLM Probing', desc: '3–4 variation checks when ground truth is absent' },
@@ -103,7 +103,7 @@ const PLATFORM_PILLARS = [
   { id: 'kinship', label: 'Kinship & Relations Domain' },
   { id: 'calendar', label: 'Tamil Calendar Domain' },
   { id: 'math', label: 'Mathematics Domain' },
-  { id: 'models', label: 'ChatGPT (GPT-4o) · TinyLlama-1.1B' },
+  { id: 'models', label: 'Google Gemini · TinyLlama-1.1B' },
 ];
 
 const FeatureIcon: React.FC<{ index: number }> = ({ index }) => {

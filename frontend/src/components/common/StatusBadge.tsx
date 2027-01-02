@@ -45,20 +45,27 @@ export const OutcomeBadge: React.FC<OutcomeBadgeProps> = ({ outcome, size = 'md'
 export const DataSourceBadge: React.FC<{ source?: DataSourceMode }> = ({ source }) => {
   if (source === 'live-ollama') {
     return (
-      <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-emerald-300">
+      <span className="inline-flex items-center gap-1 rounded border border-[#111827] bg-[#D1FAE5] px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[#065F46]">
         LIVE OLLAMA
+      </span>
+    );
+  }
+  if (source === 'live-gemini') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded border border-[#111827] bg-[#EDE9FE] px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[#5B21B6]">
+        GEMINI API
       </span>
     );
   }
   if (source === 'demo-seed') {
     return (
-      <span className="inline-flex items-center gap-1 rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-amber-300">
+      <span className="inline-flex items-center gap-1 rounded border border-[#111827] bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[#92400E]">
         DEMO DATA
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-800/70 px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-300">
+    <span className="inline-flex items-center gap-1 rounded border border-[#111827] bg-[#E5E7EB] px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider text-[#374151]">
       SIMULATED
     </span>
   );

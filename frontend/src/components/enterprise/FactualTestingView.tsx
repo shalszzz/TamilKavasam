@@ -27,7 +27,7 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
   onRunComplete,
 }) => {
   const [selectedModel, setSelectedModel] = useState<LLMId>(
-    latestRun?.modelId ?? 'chatgpt'
+    latestRun?.modelId ?? 'gemini'
   );
   const [selectedDomain, setSelectedDomain] = useState<DomainId>(
     latestRun?.domainId ?? 'kinship'

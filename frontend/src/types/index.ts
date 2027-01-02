@@ -23,13 +23,14 @@ export type EnterpriseNavTab =
   | 'analytics'
   | 'test-history';
 
-export type LLMId = 'chatgpt' | 'tinyllama' | 'llama3-8b' | 'mistral-7b';
+export type LLMId = 'gemini' | 'tinyllama' | 'llama3-8b' | 'mistral-7b';
 
 export interface LLMModel {
   id: LLMId;
   name: string;
   provider: string;
   parameters: string;
+  badge?: string;
   tier: 'Frontier' | 'Compact' | 'Open-Weight';
   description: string;
   availableForIndividual: boolean;
@@ -52,7 +53,9 @@ export interface DomainInfo {
 
 export type TestOutcome = 'VERIFIED' | 'UNRELIABLE' | 'HUMAN_REVIEW_REQUIRED';
 
-export type DataSourceMode = 'live-ollama' | 'simulated' | 'demo-seed';
+export type DataSourceMode = 'live-ollama' | 'live-gemini' | 'simulated' | 'demo-seed';
+
+export type VerificationMethod = 'DIRECT_GROUND_TRUTH' | 'VARIATION_CONSISTENCY';
 
 export interface VariationCheck {
   id: string;
@@ -83,6 +86,8 @@ export interface IndividualTestResult {
   consistencyAnalysis: string;
   outcome: TestOutcome;
   explanation: string;
+  verificationMethod?: VerificationMethod;
+  failureReason?: string;
   latencyMs: number;
   dataSource?: DataSourceMode;
 }
@@ -96,6 +101,9 @@ export interface CatchRateSession {
   results: IndividualTestResult[];
   totalTests: number;
   unreliableCaught: number;
+  verifiedCount: number;
+  inconsistentCount: number;
+  humanReviewCount: number;
   catchRatePercent: number;
   dataSource?: DataSourceMode;
 }
