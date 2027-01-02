@@ -223,9 +223,9 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
     totalTestsCount > 0 ? ((totalUnreliable / totalTestsCount) * 100).toFixed(1) : '0.0';
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] text-[#111827] flex flex-col lg:flex-row">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#F7F5F0] text-[#111827] flex flex-col lg:flex-row">
       {/* Sidebar */}
-      <aside className="w-full lg:w-64 shrink-0 border-b-2 lg:border-b-0 lg:border-r-2 border-[#111827] bg-white flex flex-col justify-between">
+      <aside className="w-full lg:w-64 lg:h-full lg:overflow-y-auto shrink-0 border-b-2 lg:border-b-0 lg:border-r-2 border-[#111827] bg-white flex flex-col justify-between">
         <div>
           <div className="px-5 py-5 border-b-2 border-[#111827]">
             <BrandLogo />
@@ -271,7 +271,7 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 p-6 lg:p-8 overflow-y-auto">
+      <main className="flex-1 lg:h-full p-6 lg:p-8 overflow-y-auto">
         <div className="mx-auto max-w-5xl space-y-6">
           {/* Top Bar */}
           <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#111827] pb-4">
