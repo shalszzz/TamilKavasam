@@ -23,6 +23,7 @@ import {
   DomainId,
   LLMId,
 } from '../../types';
+import { DataSourceBadge } from '../common/StatusBadge';
 
 interface BreakTestingViewProps {
   latestRun: BreakTestRun | null;
@@ -45,6 +46,7 @@ export const BreakTestingView: React.FC<BreakTestingViewProps> = ({
   const [variationCount, setVariationCount] = useState<number>(80);
   const [isRunning, setIsRunning] = useState(false);
   const [pipelineStep, setPipelineStep] = useState(-1);
+  const [runError, setRunError] = useState<string | null>(null);
 
   const [filterContradiction, setFilterContradiction] = useState<
     'all' | 'contradictions' | 'consistent'
@@ -54,19 +56,25 @@ export const BreakTestingView: React.FC<BreakTestingViewProps> = ({
   const handleRunBreakTest = async () => {
     if (!standardQuestion.trim() || isRunning) return;
     setIsRunning(true);
+    setRunError(null);
     setPipelineStep(0);
 
-    const run = await runEnterpriseBreakTest({
-      modelId: selectedModel,
-      domainId: selectedDomain,
-      standardQuestion: standardQuestion.trim(),
-      variationCount,
-      onStepProgress: (step) => setPipelineStep(step),
-    });
+    try {
+      const run = await runEnterpriseBreakTest({
+        modelId: selectedModel,
+        domainId: selectedDomain,
+        standardQuestion: standardQuestion.trim(),
+        variationCount,
+        onStepProgress: (step) => setPipelineStep(step),
+      });
 
-    onRunComplete(run);
-    setIsRunning(false);
-    setPipelineStep(-1);
+      onRunComplete(run);
+    } catch (err) {
+      setRunError(err instanceof Error ? err.message : 'Failed to run break test.');
+    } finally {
+      setIsRunning(false);
+      setPipelineStep(-1);
+    }
   };
 
   const filteredVariations = useMemo(() => {
@@ -243,9 +251,22 @@ export const BreakTestingView: React.FC<BreakTestingViewProps> = ({
       )}
 
       {/* Break Test Results */}
+      {runError && (
+        <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">
+          <strong className="font-semibold text-red-200">Inference Error:</strong> {runError}
+        </div>
+      )}
+
       {latestRun && !isRunning && (
         <section className="space-y-5">
           {/* Metrics */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-mono text-slate-400">
+              {latestRun.modelName} · {latestRun.domainName}
+              {latestRun.durationMs ? ` · ${latestRun.durationMs}ms` : ''}
+            </span>
+            <DataSourceBadge source={latestRun.dataSource} />
+          </div>
           <div className="grid gap-4 sm:grid-cols-4">
             <div className="rounded-xl border border-slate-800 bg-[#0B101E] p-4">
               <div className="text-xs text-slate-400">Total Variations Tested</div>

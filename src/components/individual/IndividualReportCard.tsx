@@ -10,7 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { IndividualTestResult } from '../../types';
-import { OutcomeBadge } from '../common/StatusBadge';
+import { DataSourceBadge, OutcomeBadge } from '../common/StatusBadge';
 
 interface IndividualReportCardProps {
   result: IndividualTestResult;
@@ -39,6 +39,7 @@ export const IndividualReportCard: React.FC<IndividualReportCardProps> = ({ resu
       >
         <div className="flex items-center gap-3">
           <OutcomeBadge outcome={result.outcome} />
+          <DataSourceBadge source={result.dataSource} />
           <span className="text-xs font-mono text-slate-400">
             {result.domainName} · {result.latencyMs}ms
           </span>

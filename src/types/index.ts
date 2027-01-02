@@ -52,6 +52,8 @@ export interface DomainInfo {
 
 export type TestOutcome = 'VERIFIED' | 'UNRELIABLE' | 'HUMAN_REVIEW_REQUIRED';
 
+export type DataSourceMode = 'live-ollama' | 'simulated' | 'demo-seed';
+
 export interface VariationCheck {
   id: string;
   generatorLlm: string;
@@ -82,6 +84,7 @@ export interface IndividualTestResult {
   outcome: TestOutcome;
   explanation: string;
   latencyMs: number;
+  dataSource?: DataSourceMode;
 }
 
 export interface CatchRateSession {
@@ -94,6 +97,7 @@ export interface CatchRateSession {
   totalTests: number;
   unreliableCaught: number;
   catchRatePercent: number;
+  dataSource?: DataSourceMode;
 }
 
 // Enterprise Factual Reliability Testing (100 questions per domain)
@@ -118,6 +122,7 @@ export interface FactualQuestionResult {
   matched: boolean;
   failureReason?: string;
   confidenceScore: number;
+  latencyMs?: number;
 }
 
 export interface FactualTestRun {
@@ -133,6 +138,7 @@ export interface FactualTestRun {
   accuracyPercent: number;
   durationMs: number;
   results: FactualQuestionResult[];
+  dataSource?: DataSourceMode;
 }
 
 // Enterprise AI Break Test (50-100 variations)
@@ -152,6 +158,7 @@ export interface BreakTestVariationResult {
   contradictsOriginal: boolean;
   contradictionDetail?: string;
   semanticDriftScore: number; // 0-100
+  latencyMs?: number;
 }
 
 export interface BreakTestRun {
@@ -167,5 +174,7 @@ export interface BreakTestRun {
   contradictionCount: number;
   consistentCount: number;
   breakRatePercent: number;
+  durationMs?: number;
   variations: BreakTestVariationResult[];
+  dataSource?: DataSourceMode;
 }
