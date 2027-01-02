@@ -15,7 +15,6 @@ import {
   runEnterpriseFactualTest,
 } from '../../services/testingEngine';
 import { DomainId, FactualTestRun, LLMId } from '../../types';
-import { DataSourceBadge } from '../common/StatusBadge';
 
 interface FactualTestingViewProps {
   latestRun: FactualTestRun | null;
@@ -213,8 +212,8 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
 
       {/* Results Interface */}
       {runError && (
-        <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">
-          <strong className="font-semibold text-red-200">Inference Error:</strong> {runError}
+        <div className="nb-card bg-[#FECACA] p-4 text-sm font-medium text-[#991B1B]">
+          <strong className="font-extrabold text-[#111827]">Inference Error:</strong> {runError}
         </div>
       )}
 
