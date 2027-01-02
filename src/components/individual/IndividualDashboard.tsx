@@ -204,28 +204,28 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
     totalTestsCount > 0 ? ((totalUnreliable / totalTestsCount) * 100).toFixed(1) : '0.0';
 
   return (
-    <div className="min-h-screen bg-[#060913] text-slate-100 flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#F7F5F0] text-[#111827] flex flex-col lg:flex-row">
       {/* Sidebar */}
-      <aside className="w-full lg:w-64 shrink-0 border-b lg:border-b-0 lg:border-r border-slate-800/80 bg-[#0B101E] flex flex-col justify-between">
+      <aside className="w-full lg:w-64 shrink-0 border-b-2 lg:border-b-0 lg:border-r-2 border-[#111827] bg-white flex flex-col justify-between">
         <div>
-          <div className="px-5 py-5 border-b border-slate-800/80">
+          <div className="px-5 py-5 border-b-2 border-[#111827]">
             <BrandLogo />
-            <div className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-blue-500/25 bg-blue-500/10 px-2.5 py-1 text-[11px] font-semibold text-blue-300">
+            <div className="nb-badge mt-3 inline-flex items-center gap-1.5 bg-[#DBEAFE] px-2.5 py-1 text-[11px] text-[#1E40AF]">
               INDIVIDUAL WORKSPACE
             </div>
           </div>
 
-          <nav className="p-3 space-y-1 flex lg:flex-col overflow-x-auto gap-1 lg:gap-0">
+          <nav className="p-3 space-y-1.5 flex lg:flex-col overflow-x-auto gap-2 lg:gap-0">
             {navItems.map((item) => {
               const active = activeTab === item.id;
               return (
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition whitespace-nowrap cursor-pointer ${
+                  className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-bold transition whitespace-nowrap cursor-pointer border-2 ${
                     active
-                      ? 'bg-blue-600/15 text-blue-400 border border-blue-500/30'
-                      : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 border border-transparent'
+                      ? 'bg-[#2563EB] text-white border-[#111827] shadow-[3px_3px_0px_#111827]'
+                      : 'text-[#374151] hover:bg-[#EFECE4] hover:text-[#111827] border-transparent'
                   }`}
                 >
                   {item.icon}
@@ -236,16 +236,16 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
           </nav>
         </div>
 
-        <div className="hidden lg:block p-4 border-t border-slate-800/80">
+        <div className="hidden lg:block p-4 border-t-2 border-[#111827] bg-[#F7F5F0]">
           <div className="mb-3 px-1">
-            <div className="text-sm font-medium text-white truncate">{user.name}</div>
-            <div className="text-xs text-slate-400 truncate">{user.email}</div>
+            <div className="text-sm font-extrabold text-[#111827] truncate">{user.name}</div>
+            <div className="text-xs font-medium text-[#4B5563] truncate">{user.email}</div>
           </div>
           <button
             onClick={onLogout}
-            className="w-full flex items-center justify-center gap-2 rounded-lg border border-slate-800 bg-[#060913] px-3 py-2 text-xs font-medium text-slate-300 hover:border-red-500/40 hover:text-red-400 transition cursor-pointer"
+            className="nb-btn w-full flex items-center justify-center gap-2 bg-white px-3 py-2 text-xs text-[#111827] hover:bg-[#FECACA] hover:text-[#991B1B]"
           >
-            <LogOut className="h-3.5 w-3.5" />
+            <LogOut className="h-3.5 w-3.5 stroke-[2.5]" />
             Sign Out
           </button>
         </div>
@@ -255,26 +255,26 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
       <main className="flex-1 p-6 lg:p-8 overflow-y-auto">
         <div className="mx-auto max-w-5xl space-y-6">
           {/* Top Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#111827] pb-4">
             <div>
-              <h1 className="text-2xl font-bold text-white">
+              <h1 className="text-2xl font-extrabold text-[#111827]">
                 {navItems.find((n) => n.id === activeTab)?.label}
               </h1>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm font-medium text-[#4B5563]">
                 Individual LLM Reliability Testing &amp; Hallucination Detection
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <div className="rounded-lg border border-slate-800 bg-[#0B101E] px-3 py-1.5 text-xs text-slate-300 flex items-center gap-2">
-                <Cpu className="h-3.5 w-3.5 text-blue-400" />
+              <div className="nb-card px-3.5 py-2 text-xs font-bold text-[#374151] flex items-center gap-2">
+                <Cpu className="h-3.5 w-3.5 text-[#2563EB] stroke-[2.5]" />
                 Active Model:{' '}
-                <strong className="text-white">
+                <strong className="text-[#111827]">
                   {AVAILABLE_MODELS.find((m) => m.id === selectedModel)?.name}
                 </strong>
               </div>
               <button
                 onClick={onLogout}
-                className="lg:hidden rounded-lg border border-slate-800 px-3 py-1.5 text-xs text-slate-300 hover:text-red-400"
+                className="nb-btn lg:hidden bg-white px-3 py-1.5 text-xs text-[#111827]"
               >
                 Sign Out
               </button>
@@ -285,43 +285,51 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
           {activeTab === 'overview' && (
             <div className="space-y-6">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-xl border border-slate-800 bg-[#0B101E] p-5">
-                  <div className="text-xs font-medium text-slate-400">Total Tests Conducted</div>
-                  <div className="mt-2 text-3xl font-bold text-white">{totalTestsCount}</div>
+                <div className="nb-card p-5">
+                  <div className="text-xs font-extrabold uppercase tracking-wide text-[#4B5563]">
+                    Total Tests Conducted
+                  </div>
+                  <div className="mt-2 text-3xl font-extrabold text-[#111827]">{totalTestsCount}</div>
                 </div>
-                <div className="rounded-xl border border-slate-800 bg-[#0B101E] p-5">
-                  <div className="text-xs font-medium text-slate-400">Verified Outputs</div>
-                  <div className="mt-2 text-3xl font-bold text-emerald-400">{totalVerified}</div>
+                <div className="nb-card p-5 bg-[#ECFDF5]">
+                  <div className="text-xs font-extrabold uppercase tracking-wide text-[#065F46]">
+                    Verified Outputs
+                  </div>
+                  <div className="mt-2 text-3xl font-extrabold text-[#059669]">{totalVerified}</div>
                 </div>
-                <div className="rounded-xl border border-slate-800 bg-[#0B101E] p-5">
-                  <div className="text-xs font-medium text-slate-400">Unreliable Caught</div>
-                  <div className="mt-2 text-3xl font-bold text-red-400">{totalUnreliable}</div>
+                <div className="nb-card p-5 bg-[#FEF2F2]">
+                  <div className="text-xs font-extrabold uppercase tracking-wide text-[#991B1B]">
+                    Unreliable Caught
+                  </div>
+                  <div className="mt-2 text-3xl font-extrabold text-[#DC2626]">{totalUnreliable}</div>
                 </div>
-                <div className="rounded-xl border border-slate-800 bg-[#0B101E] p-5">
-                  <div className="text-xs font-medium text-slate-400">Session Catch Rate</div>
-                  <div className="mt-2 text-3xl font-bold text-blue-400">{overallCatchRate}%</div>
+                <div className="nb-card p-5 bg-[#EFF6FF]">
+                  <div className="text-xs font-extrabold uppercase tracking-wide text-[#1E40AF]">
+                    Session Catch Rate
+                  </div>
+                  <div className="mt-2 text-3xl font-extrabold text-[#2563EB]">{overallCatchRate}%</div>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-800 bg-[#0B101E] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="nb-card-lg p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-[#FACC15]">
                 <div>
-                  <h2 className="text-lg font-semibold text-white">
+                  <h2 className="text-lg font-extrabold text-[#111827]">
                     Ready to verify an LLM response?
                   </h2>
-                  <p className="text-sm text-slate-400 mt-1">
+                  <p className="text-sm font-bold text-[#374151] mt-1">
                     Run the 8-stage reliability pipeline or launch a 5-test Catch Rate evaluation.
                   </p>
                 </div>
                 <div className="flex gap-3">
                   <button
                     onClick={() => setActiveTab('test-model')}
-                    className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-500 transition cursor-pointer"
+                    className="nb-btn bg-[#2563EB] px-4 py-2 text-sm text-white hover:bg-[#1D4ED8]"
                   >
                     Test a Model
                   </button>
                   <button
                     onClick={() => setActiveTab('catch-rate')}
-                    className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-semibold text-slate-200 hover:border-blue-500/50 transition cursor-pointer"
+                    className="nb-btn bg-white px-4 py-2 text-sm text-[#111827] hover:bg-[#EFECE4]"
                   >
                     Run 5-Test Catch Rate
                   </button>
@@ -330,7 +338,7 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
 
               {history[0] && (
                 <div>
-                  <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-400 mb-3">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#4B5563] mb-3">
                     Most Recent Result
                   </h3>
                   <IndividualReportCard result={history[0]} />
@@ -343,14 +351,14 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
           {activeTab === 'test-model' && (
             <div className="space-y-6">
               {/* Step 1: Model Selection */}
-              <section className="rounded-2xl border border-slate-800 bg-[#0B101E] p-6">
+              <section className="nb-card p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-sm font-semibold uppercase tracking-wider text-blue-400">
+                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#2563EB]">
                     Step 1 · Model Selection
                   </h2>
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs font-bold text-[#4B5563]">
                     Selected:{' '}
-                    <strong className="text-white">
+                    <strong className="text-[#111827]">
                       {individualModels.find((m) => m.id === selectedModel)?.name}
                     </strong>
                   </span>
@@ -364,19 +372,19 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                         key={model.id}
                         type="button"
                         onClick={() => setSelectedModel(model.id)}
-                        className={`text-left rounded-xl border p-4 transition cursor-pointer ${
+                        className={`text-left rounded-lg border-2 border-[#111827] p-4 transition cursor-pointer ${
                           active
-                            ? 'border-blue-500 bg-blue-500/10'
-                            : 'border-slate-800 bg-[#060913] hover:border-slate-700'
+                            ? 'bg-[#DBEAFE] shadow-[4px_4px_0px_#111827]'
+                            : 'bg-[#F7F5F0] hover:bg-white shadow-[2px_2px_0px_#111827]'
                         }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-semibold text-white">{model.name}</span>
-                          <span className="text-[11px] font-mono rounded bg-slate-800 px-2 py-0.5 text-slate-300">
+                          <span className="font-extrabold text-[#111827]">{model.name}</span>
+                          <span className="text-[11px] font-mono font-bold rounded border border-[#111827] bg-white px-2 py-0.5 text-[#111827]">
                             {model.parameters}
                           </span>
                         </div>
-                        <p className="mt-1.5 text-xs text-slate-400 leading-relaxed">
+                        <p className="mt-1.5 text-xs font-medium text-[#374151] leading-relaxed">
                           {model.description}
                         </p>
                       </button>
@@ -386,22 +394,22 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
               </section>
 
               {/* Step 2: Question Input & Domain Selection */}
-              <section className="rounded-2xl border border-slate-800 bg-[#0B101E] p-6 space-y-5">
+              <section className="nb-card p-6 space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-sm font-semibold uppercase tracking-wider text-blue-400">
+                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#2563EB]">
                     Step 2 · Question Input &amp; Domain
                   </h2>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => handleGenerateRandomQuestion()}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium border transition cursor-pointer ${
+                      className={`nb-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs ${
                         questionSource === 'random'
-                          ? 'border-blue-500/40 bg-blue-500/15 text-blue-300'
-                          : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-600'
+                          ? 'bg-[#2563EB] text-white'
+                          : 'bg-white text-[#111827] hover:bg-[#EFECE4]'
                       }`}
                     >
-                      <Shuffle className="h-3.5 w-3.5" />
+                      <Shuffle className="h-3.5 w-3.5 stroke-[2.5]" />
                       Generate Random Question
                     </button>
                     <button
@@ -410,13 +418,13 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                         setQuestionSource('custom');
                         setQuestionText('');
                       }}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium border transition cursor-pointer ${
+                      className={`nb-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-xs ${
                         questionSource === 'custom'
-                          ? 'border-violet-500/40 bg-violet-500/15 text-violet-300'
-                          : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-600'
+                          ? 'bg-[#7C3AED] text-white'
+                          : 'bg-white text-[#111827] hover:bg-[#EFECE4]'
                       }`}
                     >
-                      <SlidersHorizontal className="h-3.5 w-3.5" />
+                      <SlidersHorizontal className="h-3.5 w-3.5 stroke-[2.5]" />
                       Enter Custom Question
                     </button>
                   </div>
@@ -424,7 +432,7 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
 
                 {/* Domain Selector */}
                 <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-2">
+                  <label className="block text-xs font-extrabold uppercase tracking-wide text-[#4B5563] mb-2">
                     Select Evaluation Domain
                   </label>
                   <div className="flex flex-wrap gap-2">
@@ -440,10 +448,10 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                               handleGenerateRandomQuestion(dom.id);
                             }
                           }}
-                          className={`rounded-lg px-3.5 py-2 text-xs font-medium border transition cursor-pointer ${
+                          className={`rounded-lg px-3.5 py-2 text-xs font-bold border-2 border-[#111827] transition cursor-pointer ${
                             active
-                              ? 'border-blue-500 bg-blue-500/15 text-white'
-                              : 'border-slate-800 bg-[#060913] text-slate-400 hover:text-slate-200'
+                              ? 'bg-[#FACC15] text-[#111827] shadow-[2px_2px_0px_#111827]'
+                              : 'bg-[#F7F5F0] text-[#374151] hover:bg-white'
                           }`}
                         >
                           {dom.name}
@@ -455,7 +463,7 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
 
                 {/* Question Textarea */}
                 <div>
-                  <label className="block text-xs font-medium text-slate-400 mb-2">
+                  <label className="block text-xs font-extrabold uppercase tracking-wide text-[#4B5563] mb-2">
                     Test Prompt ({questionSource === 'random' ? 'Database Seed' : 'Custom Input'})
                   </label>
                   <textarea
@@ -466,7 +474,7 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                       setQuestionSource('custom');
                     }}
                     placeholder="Enter a question to test the selected LLM's factual reliability..."
-                    className="w-full rounded-xl border border-slate-700/80 bg-[#060913] p-4 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+                    className="nb-input w-full p-4 text-sm font-medium"
                   />
                 </div>
 
@@ -475,7 +483,7 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                     type="button"
                     disabled={isRunning || !questionText.trim()}
                     onClick={handleRunTest}
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="nb-btn inline-flex items-center gap-2 bg-[#2563EB] px-6 py-2.5 text-sm text-white hover:bg-[#1D4ED8]"
                   >
                     {isRunning ? (
                       <>
@@ -484,7 +492,7 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                       </>
                     ) : (
                       <>
-                        <Play className="h-4 w-4" />
+                        <Play className="h-4 w-4 stroke-[2.5]" />
                         Run Reliability Test
                       </>
                     )}
@@ -494,10 +502,10 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
 
               {/* Step 3: Animated 8-Step Pipeline */}
               {(isRunning || currentPipelineStep >= 0) && (
-                <section className="rounded-2xl border border-blue-500/30 bg-[#0B101E] p-6">
+                <section className="nb-card p-6 bg-[#EFF6FF]">
                   <div className="flex items-center gap-2 mb-4">
-                    <Activity className="h-4 w-4 text-blue-400 animate-pulse" />
-                    <h2 className="text-sm font-semibold uppercase tracking-wider text-blue-400">
+                    <Activity className="h-4 w-4 text-[#2563EB] animate-pulse stroke-[2.5]" />
+                    <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#1E40AF]">
                       Step 3 · Executing Reliability Pipeline
                     </h2>
                   </div>
@@ -508,20 +516,20 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                       return (
                         <div
                           key={label}
-                          className={`flex items-center gap-3 rounded-lg border px-3.5 py-2.5 text-xs transition ${
+                          className={`flex items-center gap-3 rounded-lg border-2 border-[#111827] px-3.5 py-2.5 text-xs font-bold transition ${
                             done
-                              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                              ? 'bg-[#A7F3D0] text-[#065F46]'
                               : active
-                                ? 'border-blue-500/50 bg-blue-500/15 text-white'
-                                : 'border-slate-800/80 bg-[#060913] text-slate-500'
+                                ? 'bg-[#FACC15] text-[#111827] shadow-[2px_2px_0px_#111827]'
+                                : 'bg-white text-[#6B7280]'
                           }`}
                         >
                           {done ? (
-                            <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                            <CheckCircle2 className="h-4 w-4 text-[#065F46] shrink-0 stroke-[2.5]" />
                           ) : active ? (
-                            <Loader2 className="h-4 w-4 text-blue-400 animate-spin shrink-0" />
+                            <Loader2 className="h-4 w-4 text-[#111827] animate-spin shrink-0" />
                           ) : (
-                            <span className="h-4 w-4 rounded-full border border-slate-700 flex items-center justify-center text-[10px] shrink-0">
+                            <span className="h-4 w-4 rounded-full border-2 border-[#111827] flex items-center justify-center text-[10px] font-extrabold shrink-0">
                               {idx + 1}
                             </span>
                           )}
@@ -538,7 +546,7 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
               {/* Step 4: Results Report Card */}
               {latestResult && !isRunning && (
                 <section className="space-y-3">
-                  <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-400">
+                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#4B5563]">
                     Step 4 · Reliability Report Card
                   </h2>
                   <IndividualReportCard result={latestResult} />
@@ -551,16 +559,16 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
           {activeTab === 'random-questions' && (
             <div className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-slate-400">
+                <p className="text-sm font-medium text-[#4B5563]">
                   Select any curated question from the platform database to test in the pipeline.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <button
                     onClick={() => setRandomFilterDomain('all')}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-medium border cursor-pointer ${
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold border-2 border-[#111827] cursor-pointer ${
                       randomFilterDomain === 'all'
-                        ? 'border-blue-500 bg-blue-500/15 text-white'
-                        : 'border-slate-800 bg-[#0B101E] text-slate-400'
+                        ? 'bg-[#2563EB] text-white shadow-[2px_2px_0px_#111827]'
+                        : 'bg-white text-[#374151] hover:bg-[#EFECE4]'
                     }`}
                   >
                     All Domains
@@ -569,10 +577,10 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                     <button
                       key={d.id}
                       onClick={() => setRandomFilterDomain(d.id)}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-medium border cursor-pointer ${
+                      className={`rounded-lg px-3 py-1.5 text-xs font-bold border-2 border-[#111827] cursor-pointer ${
                         randomFilterDomain === d.id
-                          ? 'border-blue-500 bg-blue-500/15 text-white'
-                          : 'border-slate-800 bg-[#0B101E] text-slate-400'
+                          ? 'bg-[#2563EB] text-white shadow-[2px_2px_0px_#111827]'
+                          : 'bg-white text-[#374151] hover:bg-[#EFECE4]'
                       }`}
                     >
                       {d.name}
@@ -587,24 +595,24 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                 ).map((q) => (
                   <div
                     key={q.id}
-                    className="rounded-xl border border-slate-800 bg-[#0B101E] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="nb-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-mono rounded bg-slate-800 px-2 py-0.5 text-blue-300">
+                        <span className="text-[11px] font-mono font-bold rounded border border-[#111827] bg-[#DBEAFE] px-2 py-0.5 text-[#1E40AF]">
                           {AVAILABLE_DOMAINS.find((d) => d.id === q.domainId)?.name}
                         </span>
                         {q.groundTruthAnswer ? (
-                          <span className="text-[11px] font-mono text-emerald-400 flex items-center gap-1">
-                            <Database className="h-3 w-3" /> Ground Truth Indexed
+                          <span className="text-[11px] font-mono font-bold text-[#065F46] flex items-center gap-1">
+                            <Database className="h-3 w-3 stroke-[2.5]" /> Ground Truth Indexed
                           </span>
                         ) : (
-                          <span className="text-[11px] font-mono text-amber-400 flex items-center gap-1">
-                            <Sparkles className="h-3 w-3" /> Variation Probe Target
+                          <span className="text-[11px] font-mono font-bold text-[#92400E] flex items-center gap-1">
+                            <Sparkles className="h-3 w-3 stroke-[2.5]" /> Variation Probe Target
                           </span>
                         )}
                       </div>
-                      <p className="text-sm font-medium text-white">{q.question}</p>
+                      <p className="text-sm font-bold text-[#111827]">{q.question}</p>
                     </div>
                     <button
                       onClick={() => {
@@ -613,7 +621,7 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                         setQuestionText(q.question);
                         setActiveTab('test-model');
                       }}
-                      className="shrink-0 rounded-lg bg-blue-600/15 border border-blue-500/30 px-4 py-2 text-xs font-semibold text-blue-300 hover:bg-blue-600 hover:text-white transition cursor-pointer"
+                      className="nb-btn shrink-0 bg-[#FACC15] px-4 py-2 text-xs text-[#111827] hover:bg-[#EAB308]"
                     >
                       Load into Tester
                     </button>
@@ -635,18 +643,22 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
           {/* TAB: CATCH RATE (Step 5: Repeat testing 5 times) */}
           {activeTab === 'catch-rate' && (
             <div className="space-y-6">
-              <div className="rounded-2xl border border-slate-800 bg-[#0B101E] p-6">
+              <div className="nb-card p-6">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div>
-                    <h2 className="text-lg font-bold text-white">
+                    <h2 className="text-lg font-extrabold text-[#111827]">
                       5-Run Catch Rate Evaluation
                     </h2>
-                    <p className="text-sm text-slate-400 mt-1">
+                    <p className="text-sm font-medium text-[#4B5563] mt-1">
                       Repeats the reliability testing pipeline 5 times on{' '}
-                      <strong className="text-slate-200">
+                      <strong className="text-[#111827]">
                         {AVAILABLE_MODELS.find((m) => m.id === selectedModel)?.name}
                       </strong>{' '}
-                      and computes: <code className="text-blue-300">(Unreliable Caught / 5) × 100</code>.
+                      and computes:{' '}
+                      <code className="bg-[#DBEAFE] border border-[#111827] px-1.5 py-0.5 rounded text-xs font-bold text-[#1E40AF]">
+                        (Unreliable Caught / 5) × 100
+                      </code>
+                      .
                     </p>
                   </div>
 
@@ -654,7 +666,7 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                     <select
                       value={selectedModel}
                       onChange={(e) => setSelectedModel(e.target.value as LLMId)}
-                      className="rounded-lg border border-slate-700 bg-[#060913] px-3 py-2 text-xs text-white"
+                      className="nb-input px-3 py-2 text-xs font-bold"
                     >
                       {individualModels.map((m) => (
                         <option key={m.id} value={m.id}>
@@ -666,7 +678,7 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                     <select
                       value={selectedDomain}
                       onChange={(e) => setSelectedDomain(e.target.value as DomainId)}
-                      className="rounded-lg border border-slate-700 bg-[#060913] px-3 py-2 text-xs text-white"
+                      className="nb-input px-3 py-2 text-xs font-bold"
                     >
                       {AVAILABLE_DOMAINS.map((d) => (
                         <option key={d.id} value={d.id}>
@@ -678,7 +690,7 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                     <button
                       onClick={handleRun5TestCatchRate}
                       disabled={isCatchRunning}
-                      className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-50 cursor-pointer"
+                      className="nb-btn inline-flex items-center gap-2 bg-[#2563EB] px-5 py-2 text-sm text-white hover:bg-[#1D4ED8]"
                     >
                       {isCatchRunning ? (
                         <>
@@ -687,7 +699,7 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                         </>
                       ) : (
                         <>
-                          <Target className="h-4 w-4" />
+                          <Target className="h-4 w-4 stroke-[2.5]" />
                           Run 5-Test Batch
                         </>
                       )}
@@ -698,13 +710,13 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                 {/* Progress Indicator */}
                 {isCatchRunning && (
                   <div className="mt-6">
-                    <div className="flex justify-between text-xs text-slate-400 mb-1.5">
+                    <div className="flex justify-between text-xs font-bold text-[#374151] mb-1.5">
                       <span>Executing 5-round catch rate verification...</span>
                       <span>{catchProgress} / 5 completed</span>
                     </div>
-                    <div className="h-2.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                    <div className="h-3.5 w-full rounded-md border-2 border-[#111827] bg-[#EFECE4] overflow-hidden">
                       <div
-                        className="h-full bg-blue-500 transition-all duration-300"
+                        className="h-full bg-[#2563EB] transition-all duration-300"
                         style={{ width: `${(catchProgress / 5) * 100}%` }}
                       />
                     </div>
@@ -716,28 +728,32 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                 <div className="space-y-6">
                   {/* Catch Rate Metrics */}
                   <div className="grid gap-4 sm:grid-cols-3">
-                    <div className="rounded-xl border border-slate-800 bg-[#0B101E] p-5">
-                      <div className="text-xs font-medium text-slate-400">Total Tests Conducted</div>
-                      <div className="mt-2 text-3xl font-bold text-white">
+                    <div className="nb-card p-5">
+                      <div className="text-xs font-extrabold uppercase tracking-wide text-[#4B5563]">
+                        Total Tests Conducted
+                      </div>
+                      <div className="mt-2 text-3xl font-extrabold text-[#111827]">
                         {catchSession.totalTests}
                       </div>
                     </div>
-                    <div className="rounded-xl border border-slate-800 bg-[#0B101E] p-5">
-                      <div className="text-xs font-medium text-slate-400">
+                    <div className="nb-card p-5 bg-[#FEF2F2]">
+                      <div className="text-xs font-extrabold uppercase tracking-wide text-[#991B1B]">
                         Unreliable Outputs Caught
                       </div>
-                      <div className="mt-2 text-3xl font-bold text-red-400">
+                      <div className="mt-2 text-3xl font-extrabold text-[#DC2626]">
                         {catchSession.unreliableCaught}
                       </div>
                     </div>
-                    <div className="rounded-xl border border-blue-500/30 bg-blue-500/5 p-5">
-                      <div className="text-xs font-medium text-blue-300">Catch Rate Percentage</div>
-                      <div className="mt-2 text-3xl font-bold text-blue-400">
+                    <div className="nb-card p-5 bg-[#EFF6FF]">
+                      <div className="text-xs font-extrabold uppercase tracking-wide text-[#1E40AF]">
+                        Catch Rate Percentage
+                      </div>
+                      <div className="mt-2 text-3xl font-extrabold text-[#2563EB]">
                         {catchSession.catchRatePercent}%
                       </div>
-                      <div className="mt-2 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                      <div className="mt-2 h-2.5 w-full rounded border border-[#111827] bg-white overflow-hidden">
                         <div
-                          className="h-full bg-red-500"
+                          className="h-full bg-[#DC2626]"
                           style={{ width: `${catchSession.catchRatePercent}%` }}
                         />
                       </div>
@@ -745,27 +761,28 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                   </div>
 
                   {/* Breakdown Table */}
-                  <div className="rounded-2xl border border-slate-800 bg-[#0B101E] overflow-hidden">
-                    <div className="border-b border-slate-800 px-6 py-4">
-                      <h3 className="text-sm font-semibold text-white">
+                  <div className="nb-card overflow-hidden">
+                    <div className="border-b-2 border-[#111827] bg-[#EFECE4] px-6 py-4">
+                      <h3 className="text-sm font-extrabold text-[#111827]">
                         5-Test Results Breakdown ({catchSession.modelName})
                       </h3>
                     </div>
-                    <div className="divide-y divide-slate-800/80">
+                    <div className="divide-y-2 divide-[#111827]/15">
                       {catchSession.results.map((r, i) => (
                         <div
                           key={r.id}
                           className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                         >
                           <div className="space-y-1 max-w-2xl">
-                            <div className="text-xs font-mono text-slate-500">
+                            <div className="text-xs font-mono font-bold text-[#4B5563]">
                               Run #{i + 1} · {r.domainName}
                             </div>
-                            <div className="text-sm font-medium text-slate-100">
+                            <div className="text-sm font-bold text-[#111827]">
                               {r.originalQuestion}
                             </div>
-                            <div className="text-xs text-slate-400">
-                              Model Output: <span className="text-slate-300">{r.modelAnswer}</span>
+                            <div className="text-xs font-medium text-[#4B5563]">
+                              Model Output:{' '}
+                              <span className="font-bold text-[#111827]">{r.modelAnswer}</span>
                             </div>
                           </div>
                           <OutcomeBadge outcome={r.outcome} />

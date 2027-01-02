@@ -47,42 +47,42 @@ export const AuthView: React.FC<AuthViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#060913] text-slate-100 flex flex-col justify-between px-6 py-8">
+    <div className="min-h-screen bg-[#F7F5F0] text-[#111827] flex flex-col justify-between px-6 py-8">
       <div className="mx-auto w-full max-w-md">
         <button
           onClick={onBack}
-          className="inline-flex items-center gap-2 text-sm text-slate-400 hover:text-slate-200 transition cursor-pointer mb-8"
+          className="nb-btn bg-white px-3.5 py-2 inline-flex items-center gap-2 text-xs text-[#111827] hover:bg-[#EFECE4] mb-8"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4 stroke-[2.5]" />
           Back to Landing Page
         </button>
 
-        <div className="rounded-2xl border border-slate-800 bg-[#0B101E] p-8 shadow-xl">
+        <div className="nb-card-lg p-8">
           <div className="mb-6 flex items-center justify-between">
             <BrandLogo compact />
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border ${
+              className={`nb-badge inline-flex items-center gap-1.5 px-3 py-1 text-xs ${
                 isEnterprise
-                  ? 'border-violet-500/30 bg-violet-500/10 text-violet-300'
-                  : 'border-blue-500/30 bg-blue-500/10 text-blue-300'
+                  ? 'bg-[#EDE9FE] text-[#5B21B6]'
+                  : 'bg-[#DBEAFE] text-[#1E40AF]'
               }`}
             >
               {isEnterprise ? (
                 <>
-                  <Building2 className="h-3.5 w-3.5" /> Company / Business
+                  <Building2 className="h-3.5 w-3.5 stroke-[2.5]" /> Company / Business
                 </>
               ) : (
                 <>
-                  <User className="h-3.5 w-3.5" /> Individual / Researcher
+                  <User className="h-3.5 w-3.5 stroke-[2.5]" /> Individual / Researcher
                 </>
               )}
             </span>
           </div>
 
-          <h1 className="text-2xl font-bold text-white">
+          <h1 className="text-2xl font-extrabold text-[#111827]">
             {isEnterprise ? 'Enterprise Console Sign In' : 'Individual Lab Sign In'}
           </h1>
-          <p className="mt-1.5 text-sm text-slate-400">
+          <p className="mt-1.5 text-sm text-[#4B5563] font-medium">
             {isEnterprise
               ? 'Access 100-question factual audits, AI Break Testing, and model analytics.'
               : 'Run single-query reliability pipelines and 5-test Catch Rate evaluations.'}
@@ -90,28 +90,30 @@ export const AuthView: React.FC<AuthViewProps> = ({
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">Full Name</label>
+              <label className="block text-xs font-bold uppercase tracking-wide text-[#111827] mb-1.5">
+                Full Name
+              </label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-lg border border-slate-700/80 bg-[#060913] px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+                className="nb-input w-full px-3.5 py-2.5 text-sm font-medium"
                 placeholder="Enter your name"
               />
             </div>
 
             {isEnterprise && (
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold uppercase tracking-wide text-[#111827] mb-1.5">
                   Company / Organization
                 </label>
                 <div className="relative">
-                  <Building2 className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                  <Building2 className="absolute left-3 top-3 h-4 w-4 text-[#4B5563]" />
                   <input
                     type="text"
                     value={organization}
                     onChange={(e) => setOrganization(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700/80 bg-[#060913] pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-violet-500 focus:outline-none"
+                    className="nb-input w-full pl-10 pr-3.5 py-2.5 text-sm font-medium"
                     placeholder="Acme AI Corp"
                   />
                 </div>
@@ -119,58 +121,60 @@ export const AuthView: React.FC<AuthViewProps> = ({
             )}
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wide text-[#111827] mb-1.5">
                 {isEnterprise ? 'Work Email' : 'Email Address'}
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                <Mail className="absolute left-3 top-3 h-4 w-4 text-[#4B5563]" />
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700/80 bg-[#060913] pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+                  className="nb-input w-full pl-10 pr-3.5 py-2.5 text-sm font-medium"
                   placeholder={isEnterprise ? 'name@company.com' : 'you@example.com'}
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+              <label className="block text-xs font-bold uppercase tracking-wide text-[#111827] mb-1.5">
+                Password
+              </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+                <Lock className="absolute left-3 top-3 h-4 w-4 text-[#4B5563]" />
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700/80 bg-[#060913] pl-10 pr-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+                  className="nb-input w-full pl-10 pr-3.5 py-2.5 text-sm font-medium"
                 />
               </div>
             </div>
 
             {error && (
-              <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-400">
+              <p className="rounded-lg border-2 border-[#111827] bg-[#FECACA] px-3 py-2 text-xs font-bold text-[#991B1B]">
                 {error}
               </p>
             )}
 
             <button
               type="submit"
-              className={`w-full rounded-lg py-2.5 text-sm font-semibold text-white transition cursor-pointer flex items-center justify-center gap-2 ${
+              className={`nb-btn w-full py-3 text-sm text-white flex items-center justify-center gap-2 ${
                 isEnterprise
-                  ? 'bg-violet-600 hover:bg-violet-500'
-                  : 'bg-blue-600 hover:bg-blue-500'
+                  ? 'bg-[#7C3AED] hover:bg-[#6D28D9]'
+                  : 'bg-[#2563EB] hover:bg-[#1D4ED8]'
               }`}
             >
-              <ShieldCheck className="h-4 w-4" />
+              <ShieldCheck className="h-4 w-4 stroke-[2.5]" />
               {isEnterprise ? 'Enter Enterprise Dashboard' : 'Enter Individual Dashboard'}
             </button>
           </form>
 
-          <div className="mt-6 border-t border-slate-800 pt-4 text-center">
+          <div className="mt-6 border-t-2 border-[#111827] pt-4 text-center">
             <button
               type="button"
               onClick={() => onSwitchRole(isEnterprise ? 'individual' : 'enterprise')}
-              className="text-xs text-slate-400 hover:text-blue-400 transition cursor-pointer"
+              className="text-xs font-bold text-[#2563EB] hover:underline cursor-pointer"
             >
               {isEnterprise
                 ? 'Looking for personal testing? Switch to Individual Login →'
@@ -180,7 +184,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
         </div>
       </div>
 
-      <div className="text-center text-xs text-slate-600 mt-8">
+      <div className="text-center text-xs font-bold text-[#6B7280] mt-8">
         Demo credentials pre-filled for instant hackathon evaluation.
       </div>
     </div>

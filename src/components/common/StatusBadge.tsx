@@ -8,14 +8,14 @@ interface OutcomeBadgeProps {
 }
 
 export const OutcomeBadge: React.FC<OutcomeBadgeProps> = ({ outcome, size = 'md' }) => {
-  const sizeCls = size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-xs';
+  const sizeCls = size === 'sm' ? 'px-2.5 py-0.5 text-xs' : 'px-3 py-1 text-xs';
 
   if (outcome === 'VERIFIED') {
     return (
       <span
-        className={`inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 font-semibold tracking-wide text-emerald-400 ${sizeCls}`}
+        className={`nb-badge inline-flex items-center gap-1.5 bg-[#A7F3D0] tracking-wide text-[#065F46] ${sizeCls}`}
       >
-        <CheckCircle2 className="h-3.5 w-3.5" />
+        <CheckCircle2 className="h-3.5 w-3.5 stroke-[2.5]" />
         VERIFIED
       </span>
     );
@@ -24,9 +24,9 @@ export const OutcomeBadge: React.FC<OutcomeBadgeProps> = ({ outcome, size = 'md'
   if (outcome === 'UNRELIABLE') {
     return (
       <span
-        className={`inline-flex items-center gap-1.5 rounded-md border border-red-500/30 bg-red-500/10 font-semibold tracking-wide text-red-400 ${sizeCls}`}
+        className={`nb-badge inline-flex items-center gap-1.5 bg-[#FECACA] tracking-wide text-[#991B1B] ${sizeCls}`}
       >
-        <XCircle className="h-3.5 w-3.5" />
+        <XCircle className="h-3.5 w-3.5 stroke-[2.5]" />
         UNRELIABLE
       </span>
     );
@@ -34,9 +34,9 @@ export const OutcomeBadge: React.FC<OutcomeBadgeProps> = ({ outcome, size = 'md'
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 font-semibold tracking-wide text-amber-400 ${sizeCls}`}
+      className={`nb-badge inline-flex items-center gap-1.5 bg-[#FDE68A] tracking-wide text-[#92400E] ${sizeCls}`}
     >
-      <AlertTriangle className="h-3.5 w-3.5" />
+      <AlertTriangle className="h-3.5 w-3.5 stroke-[2.5]" />
       HUMAN REVIEW REQUIRED
     </span>
   );

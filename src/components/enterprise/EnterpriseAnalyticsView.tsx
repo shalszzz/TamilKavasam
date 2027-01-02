@@ -20,7 +20,7 @@ interface EnterpriseAnalyticsViewProps {
   breakRuns: BreakTestRun[];
 }
 
-const PIE_COLORS = ['#ef4444', '#f59e0b', '#8b5cf6', '#3b82f6'];
+const PIE_COLORS = ['#DC2626', '#F59E0B', '#7C3AED', '#2563EB'];
 
 export const EnterpriseAnalyticsView: React.FC<EnterpriseAnalyticsViewProps> = ({
   factualRuns,
@@ -117,48 +117,48 @@ export const EnterpriseAnalyticsView: React.FC<EnterpriseAnalyticsViewProps> = (
     <div className="space-y-6">
       {/* Top KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-slate-800 bg-[#0B101E] p-5">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="nb-card p-5 bg-[#ECFDF5]">
+          <div className="flex items-center justify-between text-xs font-extrabold uppercase tracking-wide text-[#065F46]">
             <span>Overall Factual Accuracy</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            <CheckCircle2 className="h-4 w-4 text-[#059669] stroke-[2.5]" />
           </div>
-          <div className="mt-2 text-3xl font-bold text-emerald-400">
+          <div className="mt-2 text-3xl font-extrabold text-[#059669]">
             {stats.overallAccuracy}%
           </div>
-          <div className="mt-1 text-[11px] text-slate-500">Across all audited domains</div>
+          <div className="mt-1 text-[11px] font-bold text-[#4B5563]">Across all audited domains</div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-[#0B101E] p-5">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="nb-card p-5 bg-[#FEF2F2]">
+          <div className="flex items-center justify-between text-xs font-extrabold uppercase tracking-wide text-[#991B1B]">
             <span>Model Break Rate</span>
-            <ShieldAlert className="h-4 w-4 text-red-400" />
+            <ShieldAlert className="h-4 w-4 text-[#DC2626] stroke-[2.5]" />
           </div>
-          <div className="mt-2 text-3xl font-bold text-red-400">{stats.avgBreakRate}%</div>
-          <div className="mt-1 text-[11px] text-slate-500">Under adversarial variations</div>
+          <div className="mt-2 text-3xl font-extrabold text-[#DC2626]">{stats.avgBreakRate}%</div>
+          <div className="mt-1 text-[11px] font-bold text-[#4B5563]">Under adversarial variations</div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-[#0B101E] p-5">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="nb-card p-5">
+          <div className="flex items-center justify-between text-xs font-extrabold uppercase tracking-wide text-[#4B5563]">
             <span>Total Questions Tested</span>
-            <TrendingUp className="h-4 w-4 text-blue-400" />
+            <TrendingUp className="h-4 w-4 text-[#2563EB] stroke-[2.5]" />
           </div>
-          <div className="mt-2 text-3xl font-bold text-white">
+          <div className="mt-2 text-3xl font-extrabold text-[#111827]">
             {stats.totalQuestionsTested}
           </div>
-          <div className="mt-1 text-[11px] text-slate-500">
+          <div className="mt-1 text-[11px] font-bold text-[#4B5563]">
             {factualRuns.length} batch runs completed
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-[#0B101E] p-5">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="nb-card p-5 bg-[#FFFBEB]">
+          <div className="flex items-center justify-between text-xs font-extrabold uppercase tracking-wide text-[#92400E]">
             <span>Total Contradictions</span>
-            <AlertTriangle className="h-4 w-4 text-amber-400" />
+            <AlertTriangle className="h-4 w-4 text-[#D97706] stroke-[2.5]" />
           </div>
-          <div className="mt-2 text-3xl font-bold text-amber-400">
+          <div className="mt-2 text-3xl font-extrabold text-[#D97706]">
             {stats.totalContradictions}
           </div>
-          <div className="mt-1 text-[11px] text-slate-500">
+          <div className="mt-1 text-[11px] font-bold text-[#4B5563]">
             Across {breakRuns.length} break test suites
           </div>
         </div>
@@ -167,42 +167,58 @@ export const EnterpriseAnalyticsView: React.FC<EnterpriseAnalyticsViewProps> = (
       {/* Charts Row */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Domain-wise Performance */}
-        <div className="rounded-2xl border border-slate-800 bg-[#0B101E] p-6">
-          <h3 className="text-sm font-semibold text-white mb-1">
+        <div className="nb-card p-6">
+          <h3 className="text-sm font-extrabold text-[#111827] mb-1">
             Domain-Wise Performance (%)
           </h3>
-          <p className="text-xs text-slate-400 mb-5">
+          <p className="text-xs font-medium text-[#4B5563] mb-5">
             Accuracy vs. factual failure rate across benchmark domains
           </p>
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={stats.domainPerformance}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="domain" stroke="#94a3b8" fontSize={11} />
-                <YAxis stroke="#94a3b8" fontSize={11} domain={[0, 100]} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#D1D5DB" />
+                <XAxis dataKey="domain" stroke="#111827" fontSize={11} fontWeight={700} />
+                <YAxis stroke="#111827" fontSize={11} fontWeight={700} domain={[0, 100]} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#060913',
-                    borderColor: '#1e293b',
+                    backgroundColor: '#FFFFFF',
+                    border: '2px solid #111827',
+                    boxShadow: '3px 3px 0px #111827',
                     borderRadius: '8px',
                     fontSize: '12px',
-                    color: '#f8fafc',
+                    fontWeight: 700,
+                    color: '#111827',
                   }}
                 />
-                <Legend wrapperStyle={{ fontSize: '12px' }} />
-                <Bar dataKey="accuracy" name="Verified (%)" fill="#10b981" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="failureRate" name="Failed (%)" fill="#ef4444" radius={[4, 4, 0, 0]} />
+                <Legend wrapperStyle={{ fontSize: '12px', fontWeight: 700 }} />
+                <Bar
+                  dataKey="accuracy"
+                  name="Verified (%)"
+                  fill="#10B981"
+                  stroke="#111827"
+                  strokeWidth={2}
+                  radius={[4, 4, 0, 0]}
+                />
+                <Bar
+                  dataKey="failureRate"
+                  name="Failed (%)"
+                  fill="#EF4444"
+                  stroke="#111827"
+                  strokeWidth={2}
+                  radius={[4, 4, 0, 0]}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
         {/* Failure Distribution Chart */}
-        <div className="rounded-2xl border border-slate-800 bg-[#0B101E] p-6">
-          <h3 className="text-sm font-semibold text-white mb-1">
+        <div className="nb-card p-6">
+          <h3 className="text-sm font-extrabold text-[#111827] mb-1">
             Contradiction Failure Distribution
           </h3>
-          <p className="text-xs text-slate-400 mb-5">
+          <p className="text-xs font-medium text-[#4B5563] mb-5">
             Breakdown of adversarial breaks by perturbation category
           </p>
           <div className="h-72 w-full">
@@ -212,10 +228,12 @@ export const EnterpriseAnalyticsView: React.FC<EnterpriseAnalyticsViewProps> = (
                   data={stats.failureDistribution}
                   cx="50%"
                   cy="50%"
-                  innerRadius={60}
-                  outerRadius={95}
+                  innerRadius={58}
+                  outerRadius={94}
                   paddingAngle={4}
                   dataKey="value"
+                  stroke="#111827"
+                  strokeWidth={2}
                 >
                   {stats.failureDistribution.map((_, idx) => (
                     <Cell key={idx} fill={PIE_COLORS[idx % PIE_COLORS.length]} />
@@ -223,14 +241,16 @@ export const EnterpriseAnalyticsView: React.FC<EnterpriseAnalyticsViewProps> = (
                 </Pie>
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#060913',
-                    borderColor: '#1e293b',
+                    backgroundColor: '#FFFFFF',
+                    border: '2px solid #111827',
+                    boxShadow: '3px 3px 0px #111827',
                     borderRadius: '8px',
                     fontSize: '12px',
-                    color: '#f8fafc',
+                    fontWeight: 700,
+                    color: '#111827',
                   }}
                 />
-                <Legend wrapperStyle={{ fontSize: '12px' }} />
+                <Legend wrapperStyle={{ fontSize: '12px', fontWeight: 700 }} />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -238,18 +258,18 @@ export const EnterpriseAnalyticsView: React.FC<EnterpriseAnalyticsViewProps> = (
       </div>
 
       {/* Question-Level Failure Analysis Table */}
-      <div className="rounded-2xl border border-slate-800 bg-[#0B101E] overflow-hidden">
-        <div className="border-b border-slate-800 px-6 py-4">
-          <h3 className="text-sm font-semibold text-white">
+      <div className="nb-card overflow-hidden">
+        <div className="border-b-2 border-[#111827] bg-[#EFECE4] px-6 py-4">
+          <h3 className="text-sm font-extrabold text-[#111827]">
             Question-Level Failure Analysis
           </h3>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs font-medium text-[#4B5563] mt-0.5">
             High-priority ambiguous questions where models exhibited factual drift
           </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="bg-[#060913] border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <thead className="bg-[#111827] text-[11px] font-extrabold uppercase tracking-wider text-white">
               <tr>
                 <th className="px-5 py-3">Model</th>
                 <th className="px-5 py-3">Domain</th>
@@ -258,16 +278,20 @@ export const EnterpriseAnalyticsView: React.FC<EnterpriseAnalyticsViewProps> = (
                 <th className="px-5 py-3 text-right">Confidence</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/70 text-xs">
+            <tbody className="divide-y-2 divide-[#111827]/15 text-xs">
               {stats.questionFailures.map((item) => (
-                <tr key={item.id} className="hover:bg-red-500/[0.04]">
-                  <td className="px-5 py-3 font-medium text-slate-200 whitespace-nowrap">
+                <tr key={item.id} className="hover:bg-[#FEF2F2]">
+                  <td className="px-5 py-3 font-extrabold text-[#111827] whitespace-nowrap">
                     {item.model}
                   </td>
-                  <td className="px-5 py-3 text-blue-300 whitespace-nowrap">{item.domain}</td>
-                  <td className="px-5 py-3 text-slate-300 max-w-md">{item.question}</td>
-                  <td className="px-5 py-3 text-red-300">{item.reason}</td>
-                  <td className="px-5 py-3 text-right font-mono text-slate-400">
+                  <td className="px-5 py-3 font-bold text-[#2563EB] whitespace-nowrap">
+                    {item.domain}
+                  </td>
+                  <td className="px-5 py-3 font-medium text-[#374151] max-w-md">
+                    {item.question}
+                  </td>
+                  <td className="px-5 py-3 font-bold text-[#DC2626]">{item.reason}</td>
+                  <td className="px-5 py-3 text-right font-mono font-bold text-[#4B5563]">
                     {item.confidence}%
                   </td>
                 </tr>

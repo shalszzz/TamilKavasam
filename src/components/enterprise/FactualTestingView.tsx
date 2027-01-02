@@ -73,13 +73,13 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Step 1: Model & Domain Configuration */}
-      <section className="rounded-2xl border border-slate-800 bg-[#0B101E] p-6">
+      <section className="nb-card p-6">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
           <div>
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-violet-400">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#7C3AED]">
               Step 1 · Model &amp; Domain Configuration
             </h2>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs font-medium text-[#4B5563] mt-1">
               Evaluate an LLM against 100 slightly ambiguous benchmark questions with ground-truth
               answers.
             </p>
@@ -87,7 +87,7 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
           <button
             onClick={handleStartTesting}
             disabled={isRunning}
-            className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-violet-500 disabled:opacity-50 transition cursor-pointer"
+            className="nb-btn inline-flex items-center gap-2 bg-[#7C3AED] px-5 py-2.5 text-sm text-white hover:bg-[#6D28D9]"
           >
             {isRunning ? (
               <>
@@ -96,7 +96,7 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
               </>
             ) : (
               <>
-                <Play className="h-4 w-4" />
+                <Play className="h-4 w-4 stroke-[2.5]" />
                 Start Testing (100 Questions)
               </>
             )}
@@ -105,7 +105,7 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
 
         <div className="grid gap-4 md:grid-cols-2">
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-2">
+            <label className="block text-xs font-extrabold uppercase tracking-wide text-[#4B5563] mb-2">
               Select Target LLM
             </label>
             <div className="grid grid-cols-2 gap-2.5">
@@ -114,17 +114,17 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
                   key={m.id}
                   type="button"
                   onClick={() => setSelectedModel(m.id)}
-                  className={`rounded-xl border p-3 text-left transition cursor-pointer ${
+                  className={`rounded-lg border-2 border-[#111827] p-3 text-left transition cursor-pointer ${
                     selectedModel === m.id
-                      ? 'border-violet-500 bg-violet-500/10'
-                      : 'border-slate-800 bg-[#060913] hover:border-slate-700'
+                      ? 'bg-[#EDE9FE] shadow-[3px_3px_0px_#111827]'
+                      : 'bg-[#F7F5F0] hover:bg-white'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-white">{m.name}</span>
-                    <Cpu className="h-3.5 w-3.5 text-violet-400" />
+                    <span className="text-xs font-extrabold text-[#111827]">{m.name}</span>
+                    <Cpu className="h-3.5 w-3.5 text-[#7C3AED] stroke-[2.5]" />
                   </div>
-                  <div className="mt-1 text-[11px] font-mono text-slate-400">
+                  <div className="mt-1 text-[11px] font-mono font-bold text-[#4B5563]">
                     {m.provider} · {m.parameters}
                   </div>
                 </button>
@@ -133,7 +133,7 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-2">
+            <label className="block text-xs font-extrabold uppercase tracking-wide text-[#4B5563] mb-2">
               Select Benchmark Domain (100 Questions Each)
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -142,14 +142,14 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
                   key={d.id}
                   type="button"
                   onClick={() => setSelectedDomain(d.id)}
-                  className={`rounded-xl border px-3.5 py-2.5 text-left transition cursor-pointer ${
+                  className={`rounded-lg border-2 border-[#111827] px-3.5 py-2.5 text-left transition cursor-pointer ${
                     selectedDomain === d.id
-                      ? 'border-blue-500 bg-blue-500/10'
-                      : 'border-slate-800 bg-[#060913] hover:border-slate-700'
+                      ? 'bg-[#FACC15] shadow-[3px_3px_0px_#111827]'
+                      : 'bg-[#F7F5F0] hover:bg-white'
                   }`}
                 >
-                  <div className="text-xs font-semibold text-white">{d.name}</div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">
+                  <div className="text-xs font-extrabold text-[#111827]">{d.name}</div>
+                  <div className="text-[11px] font-bold text-[#4B5563] mt-0.5">
                     Ambiguity: {d.ambiguityLevel} · 100 Qs
                   </div>
                 </button>
@@ -161,10 +161,10 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
 
       {/* Step 2: Animated 5-Step Batch Process */}
       {(isRunning || pipelineStep >= 0) && (
-        <section className="rounded-2xl border border-violet-500/30 bg-[#0B101E] p-6">
+        <section className="nb-card p-6 bg-[#EDE9FE]">
           <div className="flex items-center gap-2 mb-4">
-            <Activity className="h-4 w-4 text-violet-400 animate-pulse" />
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-violet-400">
+            <Activity className="h-4 w-4 text-[#5B21B6] animate-pulse stroke-[2.5]" />
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#5B21B6]">
               Step 2 · Factual Reliability Batch Pipeline
             </h3>
           </div>
@@ -175,25 +175,25 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
               return (
                 <div
                   key={label}
-                  className={`rounded-xl border p-3 text-xs transition ${
+                  className={`rounded-lg border-2 border-[#111827] p-3 text-xs font-bold transition ${
                     done
-                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                      ? 'bg-[#A7F3D0] text-[#065F46]'
                       : active
-                        ? 'border-violet-500/50 bg-violet-500/15 text-white'
-                        : 'border-slate-800 bg-[#060913] text-slate-500'
+                        ? 'bg-[#FACC15] text-[#111827] shadow-[3px_3px_0px_#111827]'
+                        : 'bg-white text-[#6B7280]'
                   }`}
                 >
                   <div className="flex items-center gap-2 mb-1.5">
                     {done ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                      <CheckCircle2 className="h-4 w-4 text-[#065F46] shrink-0 stroke-[2.5]" />
                     ) : active ? (
-                      <Loader2 className="h-4 w-4 text-violet-400 animate-spin shrink-0" />
+                      <Loader2 className="h-4 w-4 text-[#111827] animate-spin shrink-0" />
                     ) : (
-                      <span className="h-4 w-4 rounded-full border border-slate-700 flex items-center justify-center text-[10px]">
+                      <span className="h-4 w-4 rounded-full border-2 border-[#111827] flex items-center justify-center text-[10px] font-extrabold">
                         {idx + 1}
                       </span>
                     )}
-                    <span className="font-mono font-semibold">Stage {idx + 1}</span>
+                    <span className="font-mono font-extrabold">Stage {idx + 1}</span>
                   </div>
                   <p className="leading-snug">{label}</p>
                 </div>
@@ -208,66 +208,74 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
         <section className="space-y-4">
           {/* Summary KPI Strip */}
           <div className="grid gap-4 sm:grid-cols-4">
-            <div className="rounded-xl border border-slate-800 bg-[#0B101E] p-4">
-              <div className="text-xs text-slate-400">Factual Accuracy</div>
-              <div className="mt-1 text-3xl font-bold text-blue-400">
+            <div className="nb-card p-4 bg-[#EFF6FF]">
+              <div className="text-xs font-extrabold uppercase tracking-wide text-[#1E40AF]">
+                Factual Accuracy
+              </div>
+              <div className="mt-1 text-3xl font-extrabold text-[#2563EB]">
                 {latestRun.accuracyPercent}%
               </div>
-              <div className="text-[11px] text-slate-500 mt-1">
+              <div className="text-[11px] font-bold text-[#4B5563] mt-1">
                 {latestRun.modelName} · {latestRun.domainName}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-[#0B101E] p-4">
-              <div className="text-xs text-slate-400">Total Questions</div>
-              <div className="mt-1 text-3xl font-bold text-white">
+            <div className="nb-card p-4">
+              <div className="text-xs font-extrabold uppercase tracking-wide text-[#4B5563]">
+                Total Questions
+              </div>
+              <div className="mt-1 text-3xl font-extrabold text-[#111827]">
                 {latestRun.totalQuestions}
               </div>
             </div>
-            <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4">
-              <div className="text-xs text-emerald-300">Verified Answers</div>
-              <div className="mt-1 text-3xl font-bold text-emerald-400">
+            <div className="nb-card p-4 bg-[#ECFDF5]">
+              <div className="text-xs font-extrabold uppercase tracking-wide text-[#065F46]">
+                Verified Answers
+              </div>
+              <div className="mt-1 text-3xl font-extrabold text-[#059669]">
                 {latestRun.verifiedCount}
               </div>
             </div>
-            <div className="rounded-xl border border-red-500/25 bg-red-500/5 p-4">
-              <div className="text-xs text-red-300">Failed / Mismatches</div>
-              <div className="mt-1 text-3xl font-bold text-red-400">
+            <div className="nb-card p-4 bg-[#FEF2F2]">
+              <div className="text-xs font-extrabold uppercase tracking-wide text-[#991B1B]">
+                Failed / Mismatches
+              </div>
+              <div className="mt-1 text-3xl font-extrabold text-[#DC2626]">
                 {latestRun.failedCount}
               </div>
             </div>
           </div>
 
           {/* Filter & Search Bar */}
-          <div className="rounded-2xl border border-slate-800 bg-[#0B101E] overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 px-6 py-4">
+          <div className="nb-card overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#111827] bg-[#EFECE4] px-6 py-4">
               <div className="flex items-center gap-2">
-                <Filter className="h-4 w-4 text-slate-400" />
+                <Filter className="h-4 w-4 text-[#111827] stroke-[2.5]" />
                 <button
                   onClick={() => setFilterStatus('all')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${
+                  className={`rounded-lg border-2 border-[#111827] px-3 py-1.5 text-xs font-bold cursor-pointer ${
                     filterStatus === 'all'
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-slate-900 text-slate-400 hover:text-white'
+                      ? 'bg-[#2563EB] text-white shadow-[2px_2px_0px_#111827]'
+                      : 'bg-white text-[#111827] hover:bg-[#F7F5F0]'
                   }`}
                 >
                   All ({latestRun.totalQuestions})
                 </button>
                 <button
                   onClick={() => setFilterStatus('verified')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${
+                  className={`rounded-lg border-2 border-[#111827] px-3 py-1.5 text-xs font-bold cursor-pointer ${
                     filterStatus === 'verified'
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-slate-900 text-emerald-400 hover:bg-emerald-500/10'
+                      ? 'bg-[#059669] text-white shadow-[2px_2px_0px_#111827]'
+                      : 'bg-white text-[#065F46] hover:bg-[#ECFDF5]'
                   }`}
                 >
                   Verified ({latestRun.verifiedCount})
                 </button>
                 <button
                   onClick={() => setFilterStatus('failed')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer ${
+                  className={`rounded-lg border-2 border-[#111827] px-3 py-1.5 text-xs font-bold cursor-pointer ${
                     filterStatus === 'failed'
-                      ? 'bg-red-600 text-white'
-                      : 'bg-slate-900 text-red-400 hover:bg-red-500/10'
+                      ? 'bg-[#DC2626] text-white shadow-[2px_2px_0px_#111827]'
+                      : 'bg-white text-[#991B1B] hover:bg-[#FEF2F2]'
                   }`}
                 >
                   Failed ({latestRun.failedCount})
@@ -275,13 +283,13 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
               </div>
 
               <div className="relative w-full sm:w-72">
-                <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500" />
+                <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[#4B5563]" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter questions or answers..."
-                  className="w-full rounded-lg border border-slate-700 bg-[#060913] pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none"
+                  className="nb-input w-full pl-9 pr-3 py-1.5 text-xs font-medium"
                 />
               </div>
             </div>
@@ -289,7 +297,7 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
             {/* 100-Question Structured Table */}
             <div className="max-h-[540px] overflow-y-auto">
               <table className="w-full text-left border-collapse">
-                <thead className="sticky top-0 bg-[#060913] border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <thead className="sticky top-0 bg-[#111827] text-[11px] font-extrabold uppercase tracking-wider text-white">
                   <tr>
                     <th className="px-4 py-3 w-12">#</th>
                     <th className="px-4 py-3">Question</th>
@@ -298,41 +306,41 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
                     <th className="px-4 py-3 w-32 text-right">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/70 text-xs">
+                <tbody className="divide-y-2 divide-[#111827]/15 text-xs">
                   {filteredResults.map((row) => (
                     <tr
                       key={row.id}
                       className={
                         row.matched
-                          ? 'bg-emerald-500/[0.03] hover:bg-emerald-500/[0.07]'
-                          : 'bg-red-500/[0.06] hover:bg-red-500/[0.11]'
+                          ? 'bg-[#ECFDF5]/60 hover:bg-[#ECFDF5]'
+                          : 'bg-[#FEF2F2]/80 hover:bg-[#FEF2F2]'
                       }
                     >
-                      <td className="px-4 py-3 font-mono text-slate-500">{row.index}</td>
-                      <td className="px-4 py-3 text-slate-200 max-w-xs">
-                        <div className="font-medium">{row.question}</div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">
+                      <td className="px-4 py-3 font-mono font-bold text-[#4B5563]">{row.index}</td>
+                      <td className="px-4 py-3 text-[#111827] max-w-xs">
+                        <div className="font-bold">{row.question}</div>
+                        <div className="text-[11px] font-medium text-[#4B5563] mt-0.5">
                           {row.ambiguityNote}
                         </div>
                       </td>
                       <td
-                        className={`px-4 py-3 max-w-xs ${
-                          row.matched ? 'text-emerald-300' : 'text-red-300 font-medium'
+                        className={`px-4 py-3 max-w-xs font-bold ${
+                          row.matched ? 'text-[#065F46]' : 'text-[#991B1B]'
                         }`}
                       >
                         {row.modelResponse}
                       </td>
-                      <td className="px-4 py-3 text-slate-300 font-medium">
+                      <td className="px-4 py-3 text-[#111827] font-bold">
                         {row.groundTruthAnswer}
                       </td>
                       <td className="px-4 py-3 text-right">
                         {row.matched ? (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-400">
-                            <CheckCircle2 className="h-3 w-3" /> VERIFIED
+                          <span className="inline-flex items-center gap-1 rounded border border-[#111827] bg-[#A7F3D0] px-2 py-0.5 font-extrabold text-[#065F46]">
+                            <CheckCircle2 className="h-3 w-3 stroke-[2.5]" /> VERIFIED
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-md border border-red-500/30 bg-red-500/15 px-2 py-0.5 font-semibold text-red-400">
-                            <XCircle className="h-3 w-3" /> MISMATCH
+                          <span className="inline-flex items-center gap-1 rounded border border-[#111827] bg-[#FECACA] px-2 py-0.5 font-extrabold text-[#991B1B]">
+                            <XCircle className="h-3 w-3 stroke-[2.5]" /> MISMATCH
                           </span>
                         )}
                       </td>

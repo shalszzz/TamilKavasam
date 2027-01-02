@@ -85,29 +85,29 @@ export const EnterpriseDashboard: React.FC<EnterpriseDashboardProps> = ({
   const latestBreakRate = breakRuns[0]?.breakRatePercent ?? 0;
 
   return (
-    <div className="min-h-screen bg-[#060913] text-slate-100 flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-[#F7F5F0] text-[#111827] flex flex-col lg:flex-row">
       {/* Sidebar */}
-      <aside className="w-full lg:w-64 shrink-0 border-b lg:border-b-0 lg:border-r border-slate-800/80 bg-[#0B101E] flex flex-col justify-between">
+      <aside className="w-full lg:w-64 shrink-0 border-b-2 lg:border-b-0 lg:border-r-2 border-[#111827] bg-white flex flex-col justify-between">
         <div>
-          <div className="px-5 py-5 border-b border-slate-800/80">
+          <div className="px-5 py-5 border-b-2 border-[#111827]">
             <BrandLogo />
-            <div className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-violet-500/30 bg-violet-500/10 px-2.5 py-1 text-[11px] font-semibold text-violet-300">
-              <Building2 className="h-3 w-3" />
+            <div className="nb-badge mt-3 inline-flex items-center gap-1.5 bg-[#EDE9FE] px-2.5 py-1 text-[11px] text-[#5B21B6]">
+              <Building2 className="h-3 w-3 stroke-[2.5]" />
               {user.organization ?? 'ENTERPRISE SUITE'}
             </div>
           </div>
 
-          <nav className="p-3 space-y-1 flex lg:flex-col overflow-x-auto gap-1 lg:gap-0">
+          <nav className="p-3 space-y-1.5 flex lg:flex-col overflow-x-auto gap-2 lg:gap-0">
             {navItems.map((item) => {
               const active = activeTab === item.id;
               return (
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition whitespace-nowrap cursor-pointer ${
+                  className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-bold transition whitespace-nowrap cursor-pointer border-2 ${
                     active
-                      ? 'bg-violet-600/15 text-violet-300 border border-violet-500/30'
-                      : 'text-slate-400 hover:bg-slate-800/50 hover:text-slate-200 border border-transparent'
+                      ? 'bg-[#7C3AED] text-white border-[#111827] shadow-[3px_3px_0px_#111827]'
+                      : 'text-[#374151] hover:bg-[#EFECE4] hover:text-[#111827] border-transparent'
                   }`}
                 >
                   {item.icon}
@@ -118,16 +118,16 @@ export const EnterpriseDashboard: React.FC<EnterpriseDashboardProps> = ({
           </nav>
         </div>
 
-        <div className="hidden lg:block p-4 border-t border-slate-800/80">
+        <div className="hidden lg:block p-4 border-t-2 border-[#111827] bg-[#F7F5F0]">
           <div className="mb-3 px-1">
-            <div className="text-sm font-medium text-white truncate">{user.name}</div>
-            <div className="text-xs text-slate-400 truncate">{user.email}</div>
+            <div className="text-sm font-extrabold text-[#111827] truncate">{user.name}</div>
+            <div className="text-xs font-medium text-[#4B5563] truncate">{user.email}</div>
           </div>
           <button
             onClick={onLogout}
-            className="w-full flex items-center justify-center gap-2 rounded-lg border border-slate-800 bg-[#060913] px-3 py-2 text-xs font-medium text-slate-300 hover:border-red-500/40 hover:text-red-400 transition cursor-pointer"
+            className="nb-btn w-full flex items-center justify-center gap-2 bg-white px-3 py-2 text-xs text-[#111827] hover:bg-[#FECACA] hover:text-[#991B1B]"
           >
-            <LogOut className="h-3.5 w-3.5" />
+            <LogOut className="h-3.5 w-3.5 stroke-[2.5]" />
             Sign Out
           </button>
         </div>
@@ -137,18 +137,18 @@ export const EnterpriseDashboard: React.FC<EnterpriseDashboardProps> = ({
       <main className="flex-1 p-6 lg:p-8 overflow-y-auto">
         <div className="mx-auto max-w-6xl space-y-6">
           {/* Header */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#111827] pb-4">
             <div>
-              <h1 className="text-2xl font-bold text-white">
+              <h1 className="text-2xl font-extrabold text-[#111827]">
                 {navItems.find((n) => n.id === activeTab)?.label}
               </h1>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm font-medium text-[#4B5563]">
                 Enterprise LLM Factual Auditing, Break Testing &amp; Retraining Diagnostics
               </p>
             </div>
             <button
               onClick={onLogout}
-              className="lg:hidden rounded-lg border border-slate-800 px-3 py-1.5 text-xs text-slate-300 hover:text-red-400"
+              className="nb-btn lg:hidden bg-white px-3 py-1.5 text-xs text-[#111827]"
             >
               Sign Out
             </button>
@@ -158,62 +158,70 @@ export const EnterpriseDashboard: React.FC<EnterpriseDashboardProps> = ({
           {activeTab === 'overview' && (
             <div className="space-y-6">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-xl border border-slate-800 bg-[#0B101E] p-5">
-                  <div className="text-xs text-slate-400">Latest Factual Accuracy</div>
-                  <div className="mt-2 text-3xl font-bold text-emerald-400">{latestAccuracy}%</div>
+                <div className="nb-card p-5 bg-[#ECFDF5]">
+                  <div className="text-xs font-extrabold uppercase tracking-wide text-[#065F46]">
+                    Latest Factual Accuracy
+                  </div>
+                  <div className="mt-2 text-3xl font-extrabold text-[#059669]">{latestAccuracy}%</div>
                 </div>
-                <div className="rounded-xl border border-slate-800 bg-[#0B101E] p-5">
-                  <div className="text-xs text-slate-400">Latest Break Rate</div>
-                  <div className="mt-2 text-3xl font-bold text-red-400">{latestBreakRate}%</div>
+                <div className="nb-card p-5 bg-[#FEF2F2]">
+                  <div className="text-xs font-extrabold uppercase tracking-wide text-[#991B1B]">
+                    Latest Break Rate
+                  </div>
+                  <div className="mt-2 text-3xl font-extrabold text-[#DC2626]">{latestBreakRate}%</div>
                 </div>
-                <div className="rounded-xl border border-slate-800 bg-[#0B101E] p-5">
-                  <div className="text-xs text-slate-400">100-Q Audits Completed</div>
-                  <div className="mt-2 text-3xl font-bold text-white">{factualRuns.length}</div>
+                <div className="nb-card p-5">
+                  <div className="text-xs font-extrabold uppercase tracking-wide text-[#4B5563]">
+                    100-Q Audits Completed
+                  </div>
+                  <div className="mt-2 text-3xl font-extrabold text-[#111827]">{factualRuns.length}</div>
                 </div>
-                <div className="rounded-xl border border-slate-800 bg-[#0B101E] p-5">
-                  <div className="text-xs text-slate-400">Break Test Suites</div>
-                  <div className="mt-2 text-3xl font-bold text-violet-400">{breakRuns.length}</div>
+                <div className="nb-card p-5 bg-[#EDE9FE]">
+                  <div className="text-xs font-extrabold uppercase tracking-wide text-[#5B21B6]">
+                    Break Test Suites
+                  </div>
+                  <div className="mt-2 text-3xl font-extrabold text-[#7C3AED]">{breakRuns.length}</div>
                 </div>
               </div>
 
               <div className="grid gap-6 md:grid-cols-2">
-                <div className="rounded-2xl border border-slate-800 bg-[#0B101E] p-6 flex flex-col justify-between">
+                <div className="nb-card-lg p-6 flex flex-col justify-between">
                   <div>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-400 uppercase tracking-wider">
-                      <ShieldCheck className="h-4 w-4" /> Factual Reliability Testing
+                    <span className="nb-badge inline-flex items-center gap-1.5 bg-[#EDE9FE] px-2.5 py-1 text-xs text-[#5B21B6] uppercase tracking-wider">
+                      <ShieldCheck className="h-4 w-4 stroke-[2.5]" /> Factual Reliability Testing
                     </span>
-                    <h2 className="mt-2 text-lg font-bold text-white">
+                    <h2 className="mt-3 text-lg font-extrabold text-[#111827]">
                       100-Question Ambiguity Audit
                     </h2>
-                    <p className="mt-1.5 text-sm text-slate-400">
+                    <p className="mt-1.5 text-sm font-medium text-[#4B5563]">
                       Send 100 domain-specific ambiguous questions to your target LLM, normalize
                       responses, and diff against ground-truth answers.
                     </p>
                   </div>
                   <button
                     onClick={() => setActiveTab('factual-testing')}
-                    className="mt-5 w-fit rounded-lg bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-500 transition cursor-pointer"
+                    className="nb-btn mt-5 w-fit bg-[#7C3AED] px-4 py-2 text-sm text-white hover:bg-[#6D28D9]"
                   >
                     Open Factual Testing
                   </button>
                 </div>
 
-                <div className="rounded-2xl border border-slate-800 bg-[#0B101E] p-6 flex flex-col justify-between">
+                <div className="nb-card-lg p-6 flex flex-col justify-between">
                   <div>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-400 uppercase tracking-wider">
-                      <Flame className="h-4 w-4" /> AI Break Test
+                    <span className="nb-badge inline-flex items-center gap-1.5 bg-[#FECACA] px-2.5 py-1 text-xs text-[#991B1B] uppercase tracking-wider">
+                      <Flame className="h-4 w-4 stroke-[2.5]" /> AI Break Test
                     </span>
-                    <h2 className="mt-2 text-lg font-bold text-white">
+                    <h2 className="mt-3 text-lg font-extrabold text-[#111827]">
                       50–100 Adversarial Perturbation Suite
                     </h2>
-                    <p className="mt-1.5 text-sm text-slate-400">
+                    <p className="mt-1.5 text-sm font-medium text-[#4B5563]">
                       Probe consistency with lexical changes, paraphrasing, cliff-bisection, and
                       contextual shifts to compute your model&apos;s Break Rate.
                     </p>
                   </div>
                   <button
                     onClick={() => setActiveTab('break-testing')}
-                    className="mt-5 w-fit rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500 transition cursor-pointer"
+                    className="nb-btn mt-5 w-fit bg-[#DC2626] px-4 py-2 text-sm text-white hover:bg-[#B91C1C]"
                   >
                     Open Break Testing
                   </button>
@@ -249,11 +257,11 @@ export const EnterpriseDashboard: React.FC<EnterpriseDashboardProps> = ({
           {/* TAB: FAILURE ANALYSIS */}
           {activeTab === 'failure-analysis' && (
             <div className="space-y-6">
-              <div className="rounded-2xl border border-slate-800 bg-[#0B101E] p-6">
-                <h2 className="text-base font-bold text-white">
+              <div className="nb-card p-6">
+                <h2 className="text-base font-extrabold text-[#111827]">
                   Retraining Priority &amp; Domain Vulnerability Diagnostics
                 </h2>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs font-medium text-[#4B5563] mt-1">
                   Domains ranked by factual failure rate to guide targeted fine-tuning and RAG
                   grounding.
                 </p>
@@ -262,28 +270,29 @@ export const EnterpriseDashboard: React.FC<EnterpriseDashboardProps> = ({
                   {retrainingDiagnostics.map((d) => (
                     <div
                       key={d.domain}
-                      className="rounded-xl border border-slate-800 bg-[#060913] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      className="nb-inset p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                     >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-semibold text-white">{d.domain}</span>
+                      <div className="space-y-1.5">
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                          <span className="text-sm font-extrabold text-[#111827]">{d.domain}</span>
                           {d.failureRate >= 25 ? (
-                            <span className="inline-flex items-center gap-1 rounded bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-red-400">
-                              <AlertTriangle className="h-3 w-3" /> Retraining Required
+                            <span className="nb-badge inline-flex items-center gap-1 bg-[#FECACA] px-2.5 py-0.5 text-[11px] text-[#991B1B]">
+                              <AlertTriangle className="h-3 w-3 stroke-[2.5]" /> Retraining Required
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-400">
-                              <CheckCircle2 className="h-3 w-3" /> Acceptable Tolerance
+                            <span className="nb-badge inline-flex items-center gap-1 bg-[#A7F3D0] px-2.5 py-0.5 text-[11px] text-[#065F46]">
+                              <CheckCircle2 className="h-3 w-3 stroke-[2.5]" /> Acceptable Tolerance
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-slate-400">
-                          Primary Failure Pattern: <span className="text-slate-300">{d.topReason}</span>
+                        <p className="text-xs font-medium text-[#4B5563]">
+                          Primary Failure Pattern:{' '}
+                          <span className="font-bold text-[#111827]">{d.topReason}</span>
                         </p>
                       </div>
                       <div className="text-right shrink-0">
-                        <div className="text-xl font-bold text-red-400">{d.failureRate}%</div>
-                        <div className="text-[11px] font-mono text-slate-500">
+                        <div className="text-xl font-extrabold text-[#DC2626]">{d.failureRate}%</div>
+                        <div className="text-[11px] font-mono font-bold text-[#4B5563]">
                           {d.failed} / {d.total} failed
                         </div>
                       </div>
@@ -302,29 +311,29 @@ export const EnterpriseDashboard: React.FC<EnterpriseDashboardProps> = ({
           {/* TAB: TEST HISTORY */}
           {activeTab === 'test-history' && (
             <div className="space-y-6">
-              <div className="rounded-2xl border border-slate-800 bg-[#0B101E] overflow-hidden">
-                <div className="border-b border-slate-800 px-6 py-4">
-                  <h3 className="text-sm font-semibold text-white">
+              <div className="nb-card overflow-hidden">
+                <div className="border-b-2 border-[#111827] bg-[#EFECE4] px-6 py-4">
+                  <h3 className="text-sm font-extrabold text-[#111827]">
                     Factual Reliability Audit Runs (100 Questions)
                   </h3>
                 </div>
-                <div className="divide-y divide-slate-800/80">
+                <div className="divide-y-2 divide-[#111827]/15">
                   {factualRuns.map((run) => (
                     <div
                       key={run.id}
-                      className="px-6 py-4 flex flex-wrap items-center justify-between gap-4 hover:bg-slate-800/30"
+                      className="px-6 py-4 flex flex-wrap items-center justify-between gap-4 hover:bg-[#F7F5F0]"
                     >
                       <div>
-                        <div className="text-sm font-semibold text-white">
+                        <div className="text-sm font-extrabold text-[#111827]">
                           {run.modelName} — {run.domainName}
                         </div>
-                        <div className="text-xs text-slate-400 mt-0.5">
+                        <div className="text-xs font-medium text-[#4B5563] mt-0.5">
                           {new Date(run.timestamp).toLocaleString()} · {run.verifiedCount}/
                           {run.totalQuestions} verified
                         </div>
                       </div>
                       <div className="flex items-center gap-4">
-                        <span className="text-sm font-bold text-emerald-400">
+                        <span className="text-sm font-extrabold text-[#059669]">
                           {run.accuracyPercent}% Accuracy
                         </span>
                         <button
@@ -332,7 +341,7 @@ export const EnterpriseDashboard: React.FC<EnterpriseDashboardProps> = ({
                             setSelectedFactualRun(run);
                             setActiveTab('factual-testing');
                           }}
-                          className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-blue-500/50 cursor-pointer"
+                          className="nb-btn bg-white px-3 py-1.5 text-xs text-[#111827] hover:bg-[#DBEAFE]"
                         >
                           Inspect 100-Q Table
                         </button>
@@ -342,26 +351,26 @@ export const EnterpriseDashboard: React.FC<EnterpriseDashboardProps> = ({
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-slate-800 bg-[#0B101E] overflow-hidden">
-                <div className="border-b border-slate-800 px-6 py-4">
-                  <h3 className="text-sm font-semibold text-white">AI Break Test Runs</h3>
+              <div className="nb-card overflow-hidden">
+                <div className="border-b-2 border-[#111827] bg-[#EFECE4] px-6 py-4">
+                  <h3 className="text-sm font-extrabold text-[#111827]">AI Break Test Runs</h3>
                 </div>
-                <div className="divide-y divide-slate-800/80">
+                <div className="divide-y-2 divide-[#111827]/15">
                   {breakRuns.map((run) => (
                     <div
                       key={run.id}
-                      className="px-6 py-4 flex flex-wrap items-center justify-between gap-4 hover:bg-slate-800/30"
+                      className="px-6 py-4 flex flex-wrap items-center justify-between gap-4 hover:bg-[#F7F5F0]"
                     >
                       <div className="max-w-xl">
-                        <div className="text-sm font-semibold text-white">
+                        <div className="text-sm font-extrabold text-[#111827]">
                           {run.modelName} — {run.totalVariations} Variations
                         </div>
-                        <div className="text-xs text-slate-400 mt-0.5 truncate">
+                        <div className="text-xs font-medium text-[#4B5563] mt-0.5 truncate">
                           {run.standardQuestion}
                         </div>
                       </div>
                       <div className="flex items-center gap-4">
-                        <span className="text-sm font-bold text-red-400">
+                        <span className="text-sm font-extrabold text-[#DC2626]">
                           {run.breakRatePercent}% Break Rate
                         </span>
                         <button
@@ -369,7 +378,7 @@ export const EnterpriseDashboard: React.FC<EnterpriseDashboardProps> = ({
                             setSelectedBreakRun(run);
                             setActiveTab('break-testing');
                           }}
-                          className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-red-500/50 cursor-pointer"
+                          className="nb-btn bg-white px-3 py-1.5 text-xs text-[#111827] hover:bg-[#FECACA]"
                         >
                           Inspect Contradictions
                         </button>
