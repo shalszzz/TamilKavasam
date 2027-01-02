@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
-import { TestOutcome } from '../../types';
+import { DataSourceMode, TestOutcome } from '../../types';
 
 interface OutcomeBadgeProps {
   outcome: TestOutcome;
@@ -38,6 +38,28 @@ export const OutcomeBadge: React.FC<OutcomeBadgeProps> = ({ outcome, size = 'md'
     >
       <AlertTriangle className="h-3.5 w-3.5 stroke-[2.5]" />
       HUMAN REVIEW REQUIRED
+    </span>
+  );
+};
+
+export const DataSourceBadge: React.FC<{ source?: DataSourceMode }> = ({ source }) => {
+  if (source === 'live-ollama') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-emerald-300">
+        LIVE OLLAMA
+      </span>
+    );
+  }
+  if (source === 'demo-seed') {
+    return (
+      <span className="inline-flex items-center gap-1 rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-amber-300">
+        DEMO DATA
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-800/70 px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-slate-300">
+      SIMULATED
     </span>
   );
 };

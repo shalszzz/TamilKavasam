@@ -15,6 +15,7 @@ import {
   runEnterpriseFactualTest,
 } from '../../services/testingEngine';
 import { DomainId, FactualTestRun, LLMId } from '../../types';
+import { DataSourceBadge } from '../common/StatusBadge';
 
 interface FactualTestingViewProps {
   latestRun: FactualTestRun | null;
@@ -33,23 +34,30 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
   );
   const [isRunning, setIsRunning] = useState(false);
   const [pipelineStep, setPipelineStep] = useState(-1);
+  const [runError, setRunError] = useState<string | null>(null);
   const [filterStatus, setFilterStatus] = useState<'all' | 'verified' | 'failed'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleStartTesting = async () => {
     if (isRunning) return;
     setIsRunning(true);
+    setRunError(null);
     setPipelineStep(0);
 
-    const run = await runEnterpriseFactualTest({
-      modelId: selectedModel,
-      domainId: selectedDomain,
-      onStepProgress: (step) => setPipelineStep(step),
-    });
+    try {
+      const run = await runEnterpriseFactualTest({
+        modelId: selectedModel,
+        domainId: selectedDomain,
+        onStepProgress: (step) => setPipelineStep(step),
+      });
 
-    onRunComplete(run);
-    setIsRunning(false);
-    setPipelineStep(-1);
+      onRunComplete(run);
+    } catch (err) {
+      setRunError(err instanceof Error ? err.message : 'Failed to run factual benchmark.');
+    } finally {
+      setIsRunning(false);
+      setPipelineStep(-1);
+    }
   };
 
   const filteredResults = useMemo(() => {
@@ -204,6 +212,12 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
       )}
 
       {/* Results Interface */}
+      {runError && (
+        <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">
+          <strong className="font-semibold text-red-200">Inference Error:</strong> {runError}
+        </div>
+      )}
+
       {latestRun && !isRunning && (
         <section className="space-y-4">
           {/* Summary KPI Strip */}

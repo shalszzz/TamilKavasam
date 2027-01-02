@@ -32,7 +32,7 @@ import {
   UserSession,
 } from '../../types';
 import { BrandLogo } from '../common/BrandLogo';
-import { OutcomeBadge } from '../common/StatusBadge';
+import { DataSourceBadge, OutcomeBadge } from '../common/StatusBadge';
 import { IndividualReportCard } from './IndividualReportCard';
 
 interface IndividualDashboardProps {
@@ -63,6 +63,7 @@ const INITIAL_SAMPLE_HISTORY: IndividualTestResult[] = [
     explanation:
       'Direct ground-truth matching failed. Maternal uncle in Tamil kinship is Mama / Thai Mama; Chithappa refers to father’s younger brother.',
     latencyMs: 1420,
+    dataSource: 'demo-seed',
   },
   {
     id: 'sample-ind-2',
@@ -87,6 +88,7 @@ const INITIAL_SAMPLE_HISTORY: IndividualTestResult[] = [
     explanation:
       'Direct ground-truth matching succeeded. Chithirai is the first month of the Tamil solar calendar.',
     latencyMs: 1180,
+    dataSource: 'demo-seed',
   },
 ];
 
@@ -107,11 +109,13 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
   const [isRunning, setIsRunning] = useState(false);
   const [currentPipelineStep, setCurrentPipelineStep] = useState<number>(-1);
   const [latestResult, setLatestResult] = useState<IndividualTestResult | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
   const [history, setHistory] = useState<IndividualTestResult[]>(INITIAL_SAMPLE_HISTORY);
 
   // Step 5: 5-Test Catch Rate State
   const [isCatchRunning, setIsCatchRunning] = useState(false);
   const [catchProgress, setCatchProgress] = useState(0);
+  const [catchError, setCatchError] = useState<string | null>(null);
   const [catchSession, setCatchSession] = useState<CatchRateSession | null>(null);
 
   // Random Questions filter
@@ -129,64 +133,79 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
   const handleRunTest = async () => {
     if (!questionText.trim() || isRunning) return;
     setIsRunning(true);
+    setRunError(null);
     setLatestResult(null);
     setCurrentPipelineStep(0);
 
-    const res = await runIndividualReliabilityTest({
-      modelId: selectedModel,
-      domainId: selectedDomain,
-      question: questionText.trim(),
-      questionSource,
-      onStepProgress: (step) => setCurrentPipelineStep(step),
-    });
+    try {
+      const res = await runIndividualReliabilityTest({
+        modelId: selectedModel,
+        domainId: selectedDomain,
+        question: questionText.trim(),
+        questionSource,
+        onStepProgress: (step) => setCurrentPipelineStep(step),
+      });
 
-    setLatestResult(res);
-    setHistory((prev) => [res, ...prev]);
-    setIsRunning(false);
-    setCurrentPipelineStep(-1);
+      setLatestResult(res);
+      setHistory((prev) => [res, ...prev]);
+    } catch (err) {
+      setRunError(err instanceof Error ? err.message : 'Failed to run reliability test.');
+    } finally {
+      setIsRunning(false);
+      setCurrentPipelineStep(-1);
+    }
   };
 
   const handleRun5TestCatchRate = async () => {
     if (isCatchRunning) return;
     setIsCatchRunning(true);
+    setCatchError(null);
     setCatchProgress(0);
 
     const pool = INDIVIDUAL_QUESTION_BANK.filter((q) => q.domainId === selectedDomain);
     const fallbackPool = INDIVIDUAL_QUESTION_BANK;
     const results: IndividualTestResult[] = [];
 
-    for (let i = 0; i < 5; i++) {
-      const seed = (pool.length > 0 ? pool : fallbackPool)[
-        i % (pool.length > 0 ? pool.length : fallbackPool.length)
-      ];
-      const res = await runIndividualReliabilityTest({
+    try {
+      for (let i = 0; i < 5; i++) {
+        const seed = (pool.length > 0 ? pool : fallbackPool)[
+          i % (pool.length > 0 ? pool.length : fallbackPool.length)
+        ];
+        const res = await runIndividualReliabilityTest({
+          modelId: selectedModel,
+          domainId: seed.domainId,
+          question: seed.question,
+          questionSource: 'random',
+          fastMode: true,
+        });
+        results.push(res);
+        setCatchProgress(i + 1);
+      }
+
+      const unreliableCaught = results.filter((r) => r.outcome === 'UNRELIABLE').length;
+      const catchRatePercent = Number(((unreliableCaught / results.length) * 100).toFixed(1));
+      const model = AVAILABLE_MODELS.find((m) => m.id === selectedModel)!;
+
+      setCatchSession({
+        id: `catch-${Date.now()}`,
+        startedAt: new Date().toISOString(),
         modelId: selectedModel,
-        domainId: seed.domainId,
-        question: seed.question,
-        questionSource: 'random',
-        fastMode: true,
+        modelName: model.name,
+        domainId: selectedDomain,
+        results,
+        totalTests: 5,
+        unreliableCaught,
+        catchRatePercent,
+        dataSource: selectedModel === 'tinyllama' ? 'live-ollama' : 'simulated',
       });
-      results.push(res);
-      setCatchProgress(i + 1);
+      setHistory((prev) => [...results, ...prev]);
+    } catch (err) {
+      setCatchError(
+        err instanceof Error ? err.message : 'Failed to complete 5-test catch rate evaluation.'
+      );
+    } finally {
+      setIsCatchRunning(false);
     }
-
-    const unreliableCaught = results.filter((r) => r.outcome === 'UNRELIABLE').length;
-    const catchRatePercent = Number(((unreliableCaught / results.length) * 100).toFixed(1));
-    const model = AVAILABLE_MODELS.find((m) => m.id === selectedModel)!;
-
-    setCatchSession({
-      id: `catch-${Date.now()}`,
-      startedAt: new Date().toISOString(),
-      modelId: selectedModel,
-      modelName: model.name,
-      domainId: selectedDomain,
-      results,
-      totalTests: 5,
-      unreliableCaught,
-      catchRatePercent,
-    });
-    setHistory((prev) => [...results, ...prev]);
-    setIsCatchRunning(false);
   };
 
   const navItems: Array<{ id: IndividualNavTab; label: string; icon: React.ReactNode }> = [
@@ -501,6 +520,13 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
               </section>
 
               {/* Step 3: Animated 8-Step Pipeline */}
+              {runError && (
+                <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">
+                  <strong className="font-semibold text-red-200">Inference Error:</strong>{' '}
+                  {runError}
+                </div>
+              )}
+
               {(isRunning || currentPipelineStep >= 0) && (
                 <section className="nb-card p-6 bg-[#EFF6FF]">
                   <div className="flex items-center gap-2 mb-4">
@@ -708,6 +734,13 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                 </div>
 
                 {/* Progress Indicator */}
+                {catchError && (
+                  <div className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">
+                    <strong className="font-semibold text-red-200">Inference Error:</strong>{' '}
+                    {catchError}
+                  </div>
+                )}
+
                 {isCatchRunning && (
                   <div className="mt-6">
                     <div className="flex justify-between text-xs font-bold text-[#374151] mb-1.5">
@@ -764,8 +797,12 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                   <div className="nb-card overflow-hidden">
                     <div className="border-b-2 border-[#111827] bg-[#EFECE4] px-6 py-4">
                       <h3 className="text-sm font-extrabold text-[#111827]">
+                  <div className="rounded-2xl border border-slate-800 bg-[#0B101E] overflow-hidden">
+                    <div className="border-b border-slate-800 px-6 py-4 flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-white">
                         5-Test Results Breakdown ({catchSession.modelName})
                       </h3>
+                      <DataSourceBadge source={catchSession.dataSource} />
                     </div>
                     <div className="divide-y-2 divide-[#111827]/15">
                       {catchSession.results.map((r, i) => (
@@ -776,6 +813,8 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                           <div className="space-y-1 max-w-2xl">
                             <div className="text-xs font-mono font-bold text-[#4B5563]">
                               Run #{i + 1} · {r.domainName}
+                            <div className="text-xs font-mono text-slate-500">
+                              Run #{i + 1} · {r.domainName} · {r.latencyMs}ms · {r.matchingStatus.replace(/_/g, ' ')}
                             </div>
                             <div className="text-sm font-bold text-[#111827]">
                               {r.originalQuestion}

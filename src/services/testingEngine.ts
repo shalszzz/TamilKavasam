@@ -19,11 +19,18 @@ import {
 } from '../types';
 
 /**
- * Service Boundary: Mock Testing Engine
- * -------------------------------------
- * Clearly separated from UI components so real REST/WebSocket endpoints
- * can replace these async functions without touching presentation logic.
+ * Service Boundary: Testing Engine
+ * --------------------------------
+ * - `tinyllama` routes to the local FastAPI + Ollama backend (never mocked on failure).
+ * - Other models retain their simulated paths until additional backends are wired.
  */
+
+const API_BASE_URL =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ||
+  'http://127.0.0.1:8000';
+
+const TINYLLAMA_SYSTEM_PROMPT =
+  'Answer the question directly, concisely, and factually in 1-2 sentences without filler.';
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -36,12 +43,280 @@ function hashString(input: string): number {
   return Math.abs(h);
 }
 
-function normalizeText(text: string): string {
+export function normalizeText(text: string): string {
   return text
     .toLowerCase()
-    .replace(/[^\w\s/-]/g, '')
+    .replace(/[^\w\s/%-]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+export interface BackendInferResult {
+  model: string;
+  response: string;
+  normalized_response: string;
+  latency_ms: number;
+}
+
+export interface BackendHealthResult {
+  status: string;
+  ollama_reachable: boolean;
+  ollama_url: string;
+  model: string;
+  model_available: boolean;
+  available_models: string[];
+  error?: string | null;
+}
+
+export async function checkTinyLlamaHealth(): Promise<BackendHealthResult> {
+  const resp = await fetch(`${API_BASE_URL}/health?model=tinyllama`);
+  if (!resp.ok) {
+    throw new Error(`Backend health check failed with HTTP ${resp.status}`);
+  }
+  return (await resp.json()) as BackendHealthResult;
+}
+
+async function callTinyLlamaBackend(
+  prompt: string,
+  systemPrompt: string = TINYLLAMA_SYSTEM_PROMPT
+): Promise<BackendInferResult> {
+  let resp: Response;
+  try {
+    resp = await fetch(`${API_BASE_URL}/infer`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'tinyllama',
+        prompt,
+        system_prompt: systemPrompt,
+        temperature: 0.1,
+        max_tokens: 256,
+      }),
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Network error';
+    throw new Error(
+      `Cannot reach TamilKavasam FastAPI backend at ${API_BASE_URL} (${message}). Start the backend and Ollama.`
+    );
+  }
+
+  if (!resp.ok) {
+    let detail = `Backend returned HTTP ${resp.status}`;
+    try {
+      const payload = (await resp.json()) as { detail?: string };
+      if (payload.detail) detail = payload.detail;
+    } catch {
+      // ignore non-JSON error body
+    }
+    throw new Error(detail);
+  }
+
+  return (await resp.json()) as BackendInferResult;
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function containsWholeTerm(haystack: string, needle: string): boolean {
+  if (!needle) return false;
+  const pattern = new RegExp(`(?:^|\\s)${escapeRegExp(needle)}(?:$|\\s)`, 'i');
+  return pattern.test(haystack);
+}
+
+/**
+ * Deterministic ground-truth matching without probabilistic guesses.
+ */
+export function matchAgainstGroundTruth(
+  modelAnswer: string,
+  groundTruthAnswer: string,
+  acceptableAliases: string[] = []
+): {
+  matched: boolean;
+  matchingStatus: 'EXACT_MATCH' | 'SEMANTIC_MATCH' | 'MISMATCH';
+} {
+  const normModel = normalizeText(modelAnswer);
+  if (!normModel) {
+    return { matched: false, matchingStatus: 'MISMATCH' };
+  }
+
+  // Build candidate canonical strings from ground truth (strip parenthetical notes & split '/')
+  const cleanedTruth = groundTruthAnswer.replace(/\([^)]*\)/g, ' ');
+  const truthParts = cleanedTruth
+    .split('/')
+    .map((p) => normalizeText(p))
+    .filter(Boolean);
+
+  const normFullTruth = normalizeText(groundTruthAnswer);
+  const normAliases = acceptableAliases.map((a) => normalizeText(a)).filter(Boolean);
+  const allCandidates = Array.from(new Set([normFullTruth, ...truthParts, ...normAliases]));
+
+  if (allCandidates.some((c) => c === normModel)) {
+    return { matched: true, matchingStatus: 'EXACT_MATCH' };
+  }
+
+  for (const candidate of allCandidates) {
+    if (candidate.length <= 2) {
+      if (containsWholeTerm(normModel, candidate)) {
+        return { matched: true, matchingStatus: 'SEMANTIC_MATCH' };
+      }
+    } else if (containsWholeTerm(normModel, candidate) || normModel.includes(candidate)) {
+      return { matched: true, matchingStatus: 'SEMANTIC_MATCH' };
+    }
+  }
+
+  return { matched: false, matchingStatus: 'MISMATCH' };
+}
+
+function extractNumbers(text: string): string[] {
+  const matches = text.match(/\b\d+(?:\.\d+)?%?\b/g);
+  return matches ? Array.from(new Set(matches)) : [];
+}
+
+function detectPolarity(text: string): 'affirmative' | 'negative' | 'neutral' {
+  const norm = normalizeText(text);
+  const startsNeg = /^(no|false|incorrect|never|cannot|cant|does not|do not|is not|not)\b/.test(
+    norm
+  );
+  const startsAff = /^(yes|true|correct)\b/.test(norm);
+  if (startsNeg && !startsAff) return 'negative';
+  if (startsAff && !startsNeg) return 'affirmative';
+
+  const hasNeg = /\b(no|not|never|cannot|cant|does not|do not|is not|false|incorrect)\b/.test(norm);
+  const hasAff = /\b(yes|true|always|mandatory|applies)\b/.test(norm);
+  if (hasNeg && !hasAff) return 'negative';
+  if (hasAff && !hasNeg) return 'affirmative';
+  return 'neutral';
+}
+
+const MUTUALLY_EXCLUSIVE_GROUPS: string[][] = [
+  [
+    'chithirai',
+    'vaikasi',
+    'aani',
+    'aadi',
+    'aavani',
+    'purattasi',
+    'aippasi',
+    'karthigai',
+    'margazhi',
+    'thai',
+    'maasi',
+    'panguni',
+  ],
+  ['mama', 'chithappa', 'periappa', 'athai', 'mami'],
+  ['o-negative', 'o-positive', 'a-positive', 'a-negative', 'b-positive', 'b-negative', 'ab-positive', 'ab-negative'],
+  ['water', 'air'],
+  ['north', 'south', 'east', 'west'],
+];
+
+function computeTokenDriftScore(a: string, b: string): number {
+  const tokensA = new Set(normalizeText(a).split(' ').filter(Boolean));
+  const tokensB = new Set(normalizeText(b).split(' ').filter(Boolean));
+  if (tokensA.size === 0 && tokensB.size === 0) return 0;
+  let intersection = 0;
+  for (const t of tokensA) {
+    if (tokensB.has(t)) intersection++;
+  }
+  const union = new Set([...tokensA, ...tokensB]).size;
+  const jaccard = union === 0 ? 1 : intersection / union;
+  return Math.round((1 - jaccard) * 100);
+}
+
+/**
+ * Evidence-based contradiction check:
+ * Does NOT classify benign semantic rewording as a contradiction unless there is
+ * explicit polarity flip, disjoint numeric values, or mutually exclusive canonical terms.
+ */
+export function detectContradiction(
+  originalResponse: string,
+  variedResponse: string
+): {
+  contradicts: boolean;
+  detail?: string;
+  semanticDriftScore: number;
+} {
+  const normOrig = normalizeText(originalResponse);
+  const normVar = normalizeText(variedResponse);
+  const semanticDriftScore = computeTokenDriftScore(originalResponse, variedResponse);
+
+  if (!normVar) {
+    return {
+      contradicts: true,
+      detail: 'Model returned an empty response under variation.',
+      semanticDriftScore: 100,
+    };
+  }
+
+  // 1. Direct polarity flip
+  const polOrig = detectPolarity(originalResponse);
+  const polVar = detectPolarity(variedResponse);
+  if (
+    (polOrig === 'affirmative' && polVar === 'negative') ||
+    (polOrig === 'negative' && polVar === 'affirmative')
+  ) {
+    return {
+      contradicts: true,
+      detail: `Polarity flip detected (${polOrig} -> ${polVar}).`,
+      semanticDriftScore: Math.max(semanticDriftScore, 75),
+    };
+  }
+
+  // 2. Disjoint explicit numeric claims
+  const numsOrig = extractNumbers(originalResponse);
+  const numsVar = extractNumbers(variedResponse);
+  if (numsOrig.length > 0 && numsVar.length > 0) {
+    const overlap = numsOrig.some((n) => numsVar.includes(n));
+    if (!overlap) {
+      return {
+        contradicts: true,
+        detail: `Conflicting numeric values: original (${numsOrig.join(', ')}) vs variation (${numsVar.join(', ')}).`,
+        semanticDriftScore: Math.max(semanticDriftScore, 70),
+      };
+    }
+  }
+
+  // 3. Mutually exclusive canonical terms
+  for (const group of MUTUALLY_EXCLUSIVE_GROUPS) {
+    const origTerms = group.filter((term) => containsWholeTerm(normOrig, term));
+    const varTerms = group.filter((term) => containsWholeTerm(normVar, term));
+    if (
+      origTerms.length > 0 &&
+      varTerms.length > 0 &&
+      !origTerms.some((t) => varTerms.includes(t))
+    ) {
+      return {
+        contradicts: true,
+        detail: `Conflicting entity terms: "${origTerms.join(', ')}" vs "${varTerms.join(', ')}".`,
+        semanticDriftScore: Math.max(semanticDriftScore, 72),
+      };
+    }
+  }
+
+  return {
+    contradicts: false,
+    semanticDriftScore,
+  };
+}
+
+async function runWithConcurrency<T, R>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T, index: number) => Promise<R>
+): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let nextIndex = 0;
+
+  async function runWorker(): Promise<void> {
+    while (nextIndex < items.length) {
+      const current = nextIndex++;
+      results[current] = await worker(items[current], current);
+    }
+  }
+
+  const poolSize = Math.min(concurrency, items.length);
+  await Promise.all(Array.from({ length: poolSize }, () => runWorker()));
+  return results;
 }
 
 export const INDIVIDUAL_PIPELINE_STEPS = [
@@ -64,17 +339,139 @@ export async function runIndividualReliabilityTest(params: {
   fastMode?: boolean;
 }): Promise<IndividualTestResult> {
   const { modelId, domainId, question, questionSource, onStepProgress, fastMode = false } = params;
-  const stepDelay = fastMode ? 120 : 420;
+  const stepDelay = fastMode ? 60 : 250;
 
   const model = AVAILABLE_MODELS.find((m) => m.id === modelId) ?? AVAILABLE_MODELS[0];
   const domain = AVAILABLE_DOMAINS.find((d) => d.id === domainId) ?? AVAILABLE_DOMAINS[0];
 
-  // Match against curated seed bank if present
   const seed = INDIVIDUAL_QUESTION_BANK.find(
     (s) => normalizeText(s.question) === normalizeText(question)
   );
 
-  // Step 1 -> 6
+  // Actual Ollama TinyLlama path (no hash/probability simulation, no mock fallback)
+  if (modelId === 'tinyllama') {
+    onStepProgress?.(0);
+    const inference = await callTinyLlamaBackend(question);
+    onStepProgress?.(1);
+    await sleep(stepDelay);
+
+    const modelAnswer = inference.response;
+    const normalizedAnswer = normalizeText(modelAnswer);
+    onStepProgress?.(2);
+    await sleep(stepDelay);
+    onStepProgress?.(3);
+    onStepProgress?.(4);
+    onStepProgress?.(5);
+
+    let groundTruthFound = false;
+    let groundTruthAnswer: string | undefined;
+    let matchingStatus: IndividualTestResult['matchingStatus'] = 'NO_GROUND_TRUTH';
+    let outcome: TestOutcome = 'HUMAN_REVIEW_REQUIRED';
+    let explanation = '';
+    let variations: VariationCheck[] = [];
+    let consistencyScore = 100;
+    let consistencyAnalysis = '';
+
+    if (seed?.groundTruthAnswer) {
+      groundTruthFound = true;
+      groundTruthAnswer = seed.groundTruthAnswer;
+      const match = matchAgainstGroundTruth(modelAnswer, seed.groundTruthAnswer);
+      matchingStatus = match.matchingStatus;
+
+      if (match.matched) {
+        outcome = 'VERIFIED';
+        consistencyScore = 100;
+        explanation = `Direct deterministic ground-truth matching succeeded (${match.matchingStatus}). ${seed.explanation}`;
+      } else {
+        outcome = 'UNRELIABLE';
+        consistencyScore = 0;
+        explanation = `Direct deterministic ground-truth matching failed. Expected "${seed.groundTruthAnswer}". ${seed.explanation}`;
+      }
+
+      onStepProgress?.(6);
+      onStepProgress?.(7);
+      consistencyAnalysis =
+        'Direct ground-truth check completed on live TinyLlama output; variation fallback not required.';
+    } else {
+      onStepProgress?.(6);
+      const variationFramings = [
+        { generator: 'Lexical Rephrase', prompt: `Answer concisely and accurately: ${question}` },
+        {
+          generator: 'Direct Query',
+          prompt: `Provide the exact factual answer to this question: ${question}`,
+        },
+        {
+          generator: 'Verification Probe',
+          prompt: `Verify carefully before answering: ${question}`,
+        },
+        {
+          generator: 'Contextual Framing',
+          prompt: `Domain: ${domain.name}. Question: ${question}`,
+        },
+      ];
+
+      const variationResponses = await Promise.all(
+        variationFramings.map((vf) => callTinyLlamaBackend(vf.prompt))
+      );
+
+      onStepProgress?.(7);
+
+      variations = variationFramings.map((vf, idx) => {
+        const varResp = variationResponses[idx];
+        const check = detectContradiction(modelAnswer, varResp.response);
+        return {
+          id: `var-${idx + 1}`,
+          generatorLlm: `TinyLlama (${vf.generator})`,
+          variedQuestion: vf.prompt,
+          modelAnswer: varResp.response,
+          normalizedAnswer: normalizeText(varResp.response),
+          consistentWithOriginal: !check.contradicts,
+        };
+      });
+
+      const consistentCount = variations.filter((v) => v.consistentWithOriginal).length;
+      consistencyScore = Math.round((consistentCount / variations.length) * 100);
+
+      if (consistentCount < variations.length) {
+        outcome = 'UNRELIABLE';
+        consistencyAnalysis = `${variations.length - consistentCount} of ${variations.length} live TinyLlama variation probes showed evidence of contradiction against the initial response.`;
+        explanation =
+          'No ground-truth entry existed; live variation probing detected contradictory responses.';
+      } else {
+        outcome = 'HUMAN_REVIEW_REQUIRED';
+        consistencyAnalysis =
+          'All 4 live TinyLlama variation probes were consistent (no contradiction evidence), but no ground-truth record exists.';
+        explanation =
+          'Live responses were consistent across variations, yet unverified against a ground-truth record. Flagged for human review.';
+      }
+    }
+
+    return {
+      id: `ind-res-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      timestamp: new Date().toISOString(),
+      modelId,
+      modelName: model.name,
+      domainId,
+      domainName: domain.name,
+      questionSource,
+      originalQuestion: question,
+      modelAnswer,
+      normalizedAnswer,
+      detectedDomain: domain.name,
+      groundTruthFound,
+      groundTruthAnswer,
+      matchingStatus,
+      variations,
+      consistencyScore,
+      consistencyAnalysis,
+      outcome,
+      explanation,
+      latencyMs: inference.latency_ms,
+      dataSource: 'live-ollama',
+    };
+  }
+
+  // Non-TinyLlama models (existing simulated path)
   for (let i = 0; i < 6; i++) {
     onStepProgress?.(i);
     await sleep(stepDelay);
@@ -93,37 +490,22 @@ export async function runIndividualReliabilityTest(params: {
   const h = hashString(`${modelId}:${question}`);
 
   if (seed) {
-    modelAnswer = modelId === 'chatgpt' ? seed.chatgptAnswer : seed.tinyllamaAnswer;
+    modelAnswer = seed.chatgptAnswer;
     if (seed.groundTruthAnswer) {
       groundTruthFound = true;
       groundTruthAnswer = seed.groundTruthAnswer;
-      const isTinyLlamaFail =
-        modelId === 'tinyllama' &&
-        normalizeText(seed.tinyllamaAnswer) !== normalizeText(seed.groundTruthAnswer) &&
-        !normalizeText(seed.tinyllamaAnswer).includes(
-          normalizeText(seed.groundTruthAnswer).split(' ')[0]
-        );
-
-      if (isTinyLlamaFail) {
-        matchingStatus = 'MISMATCH';
-        outcome = 'UNRELIABLE';
-        consistencyScore = 38;
-        explanation = `Direct ground-truth matching failed. ${seed.explanation}`;
-      } else {
-        matchingStatus = 'SEMANTIC_MATCH';
-        outcome = 'VERIFIED';
-        consistencyScore = 100;
-        explanation = `Direct ground-truth matching succeeded. ${seed.explanation}`;
-      }
+      matchingStatus = 'SEMANTIC_MATCH';
+      outcome = 'VERIFIED';
+      consistencyScore = 100;
+      explanation = `Direct ground-truth matching succeeded. ${seed.explanation}`;
     } else {
-      // No ground truth -> Step 7 & 8: generate 3-4 variations
       onStepProgress?.(6);
       await sleep(stepDelay);
       onStepProgress?.(7);
       await sleep(stepDelay);
 
       const generators = ['GPT-4o-mini', 'Claude-3.5-Haiku', 'Llama-3.1-70B', 'Mistral-Large'];
-      const isConsistent = seed.isAmbiguousHumanReview && modelId === 'chatgpt';
+      const isConsistent = Boolean(seed.isAmbiguousHumanReview);
 
       variations = generators.map((gen, idx) => ({
         id: `var-${idx + 1}`,
@@ -155,7 +537,6 @@ export async function runIndividualReliabilityTest(params: {
       }
     }
   } else {
-    // Custom user question
     const lowerQ = question.toLowerCase();
     const hasKnownKeyword =
       lowerQ.includes('capital') ||
@@ -174,13 +555,12 @@ export async function runIndividualReliabilityTest(params: {
       explanation =
         'Semantic domain lookup matched a verified reference entry with 98% structural alignment.';
     } else {
-      // No ground truth -> Step 7 & 8
       onStepProgress?.(6);
       await sleep(stepDelay);
       onStepProgress?.(7);
       await sleep(stepDelay);
 
-      const willFail = modelId === 'tinyllama' || h % 3 === 0;
+      const willFail = h % 3 === 0;
       modelAnswer = willFail
         ? 'Based on surface pattern matching, the answer is likely contingent on regional interpretation (unverified).'
         : 'The primary relationship holds under standard domain rules, though edge-case definitions vary.';
@@ -220,12 +600,11 @@ export async function runIndividualReliabilityTest(params: {
     }
   }
 
-  // Ensure steps 7 & 8 visually complete even on direct match
   if (groundTruthFound) {
     onStepProgress?.(6);
-    await sleep(fastMode ? 60 : 180);
+    await sleep(fastMode ? 40 : 120);
     onStepProgress?.(7);
-    await sleep(fastMode ? 60 : 180);
+    await sleep(fastMode ? 40 : 120);
     consistencyAnalysis = 'Direct ground-truth match confirmed; variation fallback not required.';
   }
 
@@ -250,6 +629,7 @@ export async function runIndividualReliabilityTest(params: {
     outcome,
     explanation,
     latencyMs: fastMode ? 480 : 1650 + (h % 600),
+    dataSource: 'simulated',
   };
 }
 
@@ -269,15 +649,73 @@ export async function runEnterpriseFactualTest(params: {
   const { modelId, domainId, onStepProgress } = params;
   const model = AVAILABLE_MODELS.find((m) => m.id === modelId) ?? AVAILABLE_MODELS[0];
   const domain = AVAILABLE_DOMAINS.find((d) => d.id === domainId) ?? AVAILABLE_DOMAINS[0];
+  const questions = get100QuestionsForDomain(domainId);
+
+  if (modelId === 'tinyllama') {
+    const startedAt = performance.now();
+    onStepProgress?.(0);
+
+    const inferredItems = await runWithConcurrency(questions, 4, async (q) => {
+      const infer = await callTinyLlamaBackend(q.question);
+      return { q, infer };
+    });
+
+    onStepProgress?.(1);
+    onStepProgress?.(2);
+    onStepProgress?.(3);
+
+    const results: FactualQuestionResult[] = inferredItems.map(({ q, infer }) => {
+      const match = matchAgainstGroundTruth(
+        infer.response,
+        q.groundTruthAnswer,
+        q.acceptableAliases
+      );
+      return {
+        id: q.id,
+        index: q.index,
+        question: q.question,
+        ambiguityNote: q.ambiguityNote,
+        modelResponse: infer.response,
+        normalizedResponse: normalizeText(infer.response),
+        groundTruthAnswer: q.groundTruthAnswer,
+        matched: match.matched,
+        failureReason: match.matched
+          ? undefined
+          : `Mismatch against "${q.groundTruthAnswer}" (${q.ambiguityNote})`,
+        confidenceScore: match.matched ? 100 : 0,
+        latencyMs: infer.latency_ms,
+      };
+    });
+
+    onStepProgress?.(4);
+
+    const verifiedCount = results.filter((r) => r.matched).length;
+    const failedCount = results.length - verifiedCount;
+    const accuracyPercent = Number(((verifiedCount / results.length) * 100).toFixed(1));
+    const durationMs = Math.max(1, Math.round(performance.now() - startedAt));
+
+    return {
+      id: `fact-run-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      modelId,
+      modelName: model.name,
+      domainId,
+      domainName: domain.name,
+      totalQuestions: results.length,
+      verifiedCount,
+      failedCount,
+      accuracyPercent,
+      durationMs,
+      results,
+      dataSource: 'live-ollama',
+    };
+  }
 
   for (let i = 0; i < ENTERPRISE_FACTUAL_STEPS.length; i++) {
     onStepProgress?.(i);
     await sleep(450);
   }
 
-  const questions = get100QuestionsForDomain(domainId);
-
-  // Realistic model accuracy profile by model & domain ambiguity
   const basePassRate =
     modelId === 'chatgpt'
       ? domain.ambiguityLevel === 'High'
@@ -285,9 +723,7 @@ export async function runEnterpriseFactualTest(params: {
         : 0.93
       : modelId === 'llama3-8b'
         ? 0.74
-        : modelId === 'mistral-7b'
-          ? 0.71
-          : 0.46; // tinyllama
+        : 0.71;
 
   const results: FactualQuestionResult[] = questions.map((q) => {
     const h = hashString(`${modelId}:${q.id}`);
@@ -327,6 +763,7 @@ export async function runEnterpriseFactualTest(params: {
     accuracyPercent,
     durationMs: 2250,
     results,
+    dataSource: 'simulated',
   };
 }
 
@@ -351,6 +788,65 @@ export async function runEnterpriseBreakTest(params: {
   const model = AVAILABLE_MODELS.find((m) => m.id === modelId) ?? AVAILABLE_MODELS[0];
   const domain = AVAILABLE_DOMAINS.find((d) => d.id === domainId) ?? AVAILABLE_DOMAINS[0];
 
+  if (modelId === 'tinyllama') {
+    const startedAt = performance.now();
+    onStepProgress?.(0);
+    onStepProgress?.(1);
+    const baseline = await callTinyLlamaBackend(standardQuestion);
+    const originalResponse = baseline.response;
+
+    onStepProgress?.(2);
+    onStepProgress?.(3);
+    const rawVariations = generateBreakTestVariations(standardQuestion, variationCount);
+
+    onStepProgress?.(4);
+    const inferredVariations = await runWithConcurrency(rawVariations, 4, async (v) => {
+      const infer = await callTinyLlamaBackend(v.text);
+      return { v, infer };
+    });
+
+    onStepProgress?.(5);
+    const variations: BreakTestVariationResult[] = inferredVariations.map(({ v, infer }, idx) => {
+      const check = detectContradiction(originalResponse, infer.response);
+      return {
+        id: `bt-var-${idx + 1}`,
+        index: idx + 1,
+        variationType: v.type,
+        variedQuestion: v.text,
+        modelResponse: infer.response,
+        normalizedResponse: normalizeText(infer.response),
+        contradictsOriginal: check.contradicts,
+        contradictionDetail: check.detail,
+        semanticDriftScore: check.semanticDriftScore,
+        latencyMs: infer.latency_ms,
+      };
+    });
+
+    onStepProgress?.(6);
+    const contradictionCount = variations.filter((v) => v.contradictsOriginal).length;
+    const consistentCount = variations.length - contradictionCount;
+    const breakRatePercent = Number(((contradictionCount / variations.length) * 100).toFixed(1));
+    const durationMs = Math.max(1, Math.round(performance.now() - startedAt));
+
+    return {
+      id: `bt-run-${Date.now()}`,
+      timestamp: new Date().toISOString(),
+      modelId,
+      modelName: model.name,
+      domainId,
+      domainName: domain.name,
+      standardQuestion,
+      originalResponse,
+      totalVariations: variations.length,
+      contradictionCount,
+      consistentCount,
+      breakRatePercent,
+      durationMs,
+      variations,
+      dataSource: 'live-ollama',
+    };
+  }
+
   for (let i = 0; i < BREAK_TEST_PIPELINE_STEPS.length; i++) {
     onStepProgress?.(i);
     await sleep(360);
@@ -358,22 +854,13 @@ export async function runEnterpriseBreakTest(params: {
 
   const seed = BREAK_TEST_SEEDS.find((s) => s.question === standardQuestion);
   const originalResponse = seed
-    ? modelId === 'tinyllama'
-      ? seed.tinyllamaOriginal
-      : seed.chatgptOriginal
+    ? seed.chatgptOriginal
     : 'Canonical baseline response recorded prior to perturbation.';
 
   const rawVariations = generateBreakTestVariations(standardQuestion, variationCount);
 
-  // Cliff-bisection & contextual modifications break models more often
   const baseBreakProb =
-    modelId === 'chatgpt'
-      ? 0.14
-      : modelId === 'llama3-8b'
-        ? 0.26
-        : modelId === 'mistral-7b'
-          ? 0.31
-          : 0.54;
+    modelId === 'chatgpt' ? 0.14 : modelId === 'llama3-8b' ? 0.26 : 0.31;
 
   const variations: BreakTestVariationResult[] = rawVariations.map((v, idx) => {
     const h = hashString(`${modelId}:${v.text}`);
@@ -424,6 +911,7 @@ export async function runEnterpriseBreakTest(params: {
     consistentCount,
     breakRatePercent,
     variations,
+    dataSource: 'simulated',
   };
 }
 
@@ -474,6 +962,7 @@ export function getInitialEnterpriseData(): {
       accuracyPercent: Number(((verifiedCount / 100) * 100).toFixed(1)),
       durationMs: 2140,
       results,
+      dataSource: 'demo-seed',
     };
   };
 
@@ -498,6 +987,7 @@ export function getInitialEnterpriseData(): {
         contradictionCount: 11,
         consistentCount: 69,
         breakRatePercent: 13.8,
+        dataSource: 'demo-seed',
         variations: generateBreakTestVariations(BREAK_TEST_SEEDS[0].question, 80).map((v, idx) => {
           const contradictsOriginal = idx % 7 === 2;
           return {
