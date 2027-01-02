@@ -1,4 +1,5 @@
-fastapi>=0.115.0
+cd backend
+uvicorn main:app --host 127.0.0.1 --port 8000 --reloadfastapi>=0.115.0
 uvicorn[standard]>=0.30.0
 httpx>=0.27.0
 pydantic>=2.7.0
