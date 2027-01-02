@@ -32,12 +32,8 @@ export const IndividualReportCard: React.FC<IndividualReportCardProps> = ({ resu
       >
         <div className="flex items-center gap-3">
           <OutcomeBadge outcome={result.outcome} />
-<<<<<<< HEAD
-          <span className="text-xs font-mono font-bold text-[#374151]">
-=======
           <DataSourceBadge source={result.dataSource} />
-          <span className="text-xs font-mono text-slate-400">
->>>>>>> master
+          <span className="text-xs font-mono font-bold text-[#374151]">
             {result.domainName} · {result.latencyMs}ms
           </span>
         </div>

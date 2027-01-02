@@ -1,9 +1,16 @@
 import json
+import sys
+from pathlib import Path
 import httpx
 from fastapi.testclient import TestClient
 
-from backend.main import create_app
-from backend.ollama_client import OllamaClient
+try:
+    from backend.main import create_app
+    from backend.ollama_client import OllamaClient
+except ImportError:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from main import create_app
+    from ollama_client import OllamaClient
 
 
 def test_health_when_ollama_reachable_and_model_present():

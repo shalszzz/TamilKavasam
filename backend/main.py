@@ -1,14 +1,24 @@
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
-from .config import settings
-from .ollama_client import (
-    OllamaClient,
-    OllamaModelNotFoundError,
-    OllamaUnavailableError,
-    OllamaUpstreamError,
-)
-from .schemas import HealthResponse, InferRequest, InferResponse
+try:
+    from .config import settings
+    from .ollama_client import (
+        OllamaClient,
+        OllamaModelNotFoundError,
+        OllamaUnavailableError,
+        OllamaUpstreamError,
+    )
+    from .schemas import HealthResponse, InferRequest, InferResponse
+except ImportError:
+    from config import settings
+    from ollama_client import (
+        OllamaClient,
+        OllamaModelNotFoundError,
+        OllamaUnavailableError,
+        OllamaUpstreamError,
+    )
+    from schemas import HealthResponse, InferRequest, InferResponse
 
 
 def create_app(ollama_client: OllamaClient | None = None) -> FastAPI:

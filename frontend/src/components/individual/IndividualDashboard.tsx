@@ -795,11 +795,8 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
 
                   {/* Breakdown Table */}
                   <div className="nb-card overflow-hidden">
-                    <div className="border-b-2 border-[#111827] bg-[#EFECE4] px-6 py-4">
+                    <div className="border-b-2 border-[#111827] bg-[#EFECE4] px-6 py-4 flex items-center justify-between gap-2">
                       <h3 className="text-sm font-extrabold text-[#111827]">
-                  <div className="rounded-2xl border border-slate-800 bg-[#0B101E] overflow-hidden">
-                    <div className="border-b border-slate-800 px-6 py-4 flex items-center justify-between gap-2">
-                      <h3 className="text-sm font-semibold text-white">
                         5-Test Results Breakdown ({catchSession.modelName})
                       </h3>
                       <DataSourceBadge source={catchSession.dataSource} />
@@ -812,8 +809,6 @@ export const IndividualDashboard: React.FC<IndividualDashboardProps> = ({ user, 
                         >
                           <div className="space-y-1 max-w-2xl">
                             <div className="text-xs font-mono font-bold text-[#4B5563]">
-                              Run #{i + 1} · {r.domainName}
-                            <div className="text-xs font-mono text-slate-500">
                               Run #{i + 1} · {r.domainName} · {r.latencyMs}ms · {r.matchingStatus.replace(/_/g, ' ')}
                             </div>
                             <div className="text-sm font-bold text-[#111827]">

@@ -213,8 +213,8 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
 
       {/* Results Interface */}
       {runError && (
-        <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-sm text-red-300">
-          <strong className="font-semibold text-red-200">Inference Error:</strong> {runError}
+        <div className="rounded-xl border-2 border-[#DC2626] bg-[#FEF2F2] p-4 text-sm text-[#991B1B]">
+          <strong className="font-bold">Inference Error:</strong> {runError}
         </div>
       )}
 
@@ -223,14 +223,17 @@ export const FactualTestingView: React.FC<FactualTestingViewProps> = ({
           {/* Summary KPI Strip */}
           <div className="grid gap-4 sm:grid-cols-4">
             <div className="nb-card p-4 bg-[#EFF6FF]">
-              <div className="text-xs font-extrabold uppercase tracking-wide text-[#1E40AF]">
-                Factual Accuracy
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-extrabold uppercase tracking-wide text-[#1E40AF]">
+                  Factual Accuracy
+                </span>
+                <DataSourceBadge source={latestRun.dataSource} />
               </div>
               <div className="mt-1 text-3xl font-extrabold text-[#2563EB]">
                 {latestRun.accuracyPercent}%
               </div>
               <div className="text-[11px] font-bold text-[#4B5563] mt-1">
-                {latestRun.modelName} · {latestRun.domainName}
+                {latestRun.modelName} · {latestRun.domainName} · {latestRun.durationMs}ms
               </div>
             </div>
             <div className="nb-card p-4">
